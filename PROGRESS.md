@@ -2,8 +2,9 @@
 
 ## Next up
 
-- **R1 remove one exercise** (Phase 6, owner feedback 2026-12-03): PR open → main. After it merges: a stable
-  release (versionCode/versionName bump + notes) so the owner gets Phase 5 + R1 on the phone.
+- **R1 remove one exercise** (Phase 6, owner feedback 2026-12-03): #66 → main.
+- **Release 2.1.0** (stable versionCode 101, notes in docs/RELEASE-NOTES.md): stacked on #66. After both merge
+  the owner builds and signs (docs/NATIVE.md "Release", step 2), installs over 2.0.0, and publishes v2.1.0.
 - **Phase 5 — quality of life**: all merged (#59–#65).
 - To check on a real phone: automatic backup to a Drive / subfolder (the emulator's picker only allowed the
   storage root), and the onStop timing.
