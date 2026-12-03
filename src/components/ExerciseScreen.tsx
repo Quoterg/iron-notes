@@ -619,6 +619,18 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
                     </li>
                   ))}
                 </ol>
+                <button
+                  type="button"
+                  class="link danger remove-ex"
+                  onClick={() =>
+                    void import('../workout').then(async (w) => {
+                      await w.removeWithUndo(ex.id, exName(ex), today);
+                      history.back();
+                    })
+                  }
+                >
+                  {t('removeFromWorkout')}
+                </button>
               </div>
             ) : (
               all && <p class="muted center">{t('noSetsYet')}</p>

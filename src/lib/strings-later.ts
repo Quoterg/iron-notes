@@ -152,6 +152,8 @@ export const later = {
   deleteWorkout: 'Delete workout',
   deleteWorkoutQ: 'Delete this workout: {sets} and the comment? This cannot be undone.',
   workoutDeleted: 'Workout deleted.',
+  removeExercises: 'Remove exercise',
+  removeFromWorkout: 'Remove from workout',
   undo: 'Undo',
   makeSuperset: 'Make superset ({n})',
   done: 'Done',

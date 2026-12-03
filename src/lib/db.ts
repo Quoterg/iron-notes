@@ -265,6 +265,11 @@ export async function putSets(sets: WorkoutSet[]): Promise<void> {
   const tx = (await db()).transaction(['sets', 'meta'], 'readwrite');
   await Promise.all([...sets.flatMap((s) => [tx.objectStore('sets').put(s), stamp(tx, 'sets', s.id)]), tx.done]);
 }
+/** Deletes several sets in one transaction (an exercise taken out of a workout). */
+export async function deleteSets(ids: string[]): Promise<void> {
+  const tx = (await db()).transaction(['sets', 'meta'], 'readwrite');
+  await Promise.all([...ids.flatMap((id) => [tx.objectStore('sets').delete(id), stamp(tx, 'sets', id, true)]), tx.done]);
+}
 /** Deletes a day's sets and comment in one transaction; returns them (for undo). */
 export async function deleteDay(date: string): Promise<{ sets: WorkoutSet[]; comment?: DayComment }> {
   const tx = (await db()).transaction(['sets', 'comments', 'meta'], 'readwrite');

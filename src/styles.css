@@ -366,6 +366,8 @@ table.data th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
 /* Holds the lazily loaded tools bar's height (one row of chips) so nothing shifts when it appears. */
 .day-tools-slot { min-height: 64px; }
 .chip.danger { color: var(--over); }
+.link.danger { color: var(--over); }
+.remove-ex { display: block; margin: 4px auto 0; min-height: 44px; }
 .copy-head { padding: 0 0 4px; justify-content: space-between; }
 .copy-names { margin: 0; }
 .form .check .dot { margin-left: 2px; }

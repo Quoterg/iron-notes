@@ -2,7 +2,7 @@
 // superset modes change the cards; the tools bar that switches them is DayTools (lazy).
 import { durationOf, fmtDuration } from '../lib/summary';
 import { loadOf, volumeWeight } from '../lib/load';
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { dayTotals } from '../lib/calc';
 import { exName, t, tn } from '../lib/i18n';
 import type { WorkoutSet } from '../lib/model';
@@ -32,7 +32,15 @@ export function Log() {
   const s = settings.value;
   const [reordering, setReordering] = useState(false);
   const [grouping, setGrouping] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  // Another day: leave reorder / superset / remove mode (a Remove tap must never land on the wrong day).
+  useEffect(() => {
+    setReordering(false);
+    setGrouping(false);
+    setRemoving(false);
+    setPicked(new Set());
+  }, [d]);
   const colors = useMemo(() => groupColors(sets), [sets]);
   const groups = new Map<string, WorkoutSet[]>();
   for (const set of sets) {
@@ -82,6 +90,7 @@ export function Log() {
           </p>
           <dayMuscles.Lazy />
           {grouping && <p class="muted small center">{t('pickForSuperset')}</p>}
+          {removing && <p class="muted small center">{t('pickToRemove')}</p>}
           {ids.map((id, i) => {
             const ex = exById.value.get(id)!;
             const rec = records.value.get(id);
@@ -116,6 +125,20 @@ export function Log() {
                   {grouping && g && (
                     <button class="btn small" onClick={() => withWorkout((w) => w.ungroupExercise(id))}>
                       {t('ungroup')}
+                    </button>
+                  )}
+                  {removing && (
+                    <button
+                      class="btn small danger"
+                      aria-label={`${t('removeEx')}: ${exName(ex)}`}
+                      onClick={() =>
+                        withWorkout(async (w) => {
+                          if (groups.size < 2) setRemoving(false); // that was the last one
+                          await w.removeWithUndo(id, exName(ex));
+                        })
+                      }
+                    >
+                      {t('removeEx')}
                     </button>
                   )}
                   {reordering && (
@@ -163,6 +186,8 @@ export function Log() {
           setReordering={setReordering}
           grouping={grouping}
           setGrouping={setGrouping}
+          removing={removing}
+          setRemoving={setRemoving}
           picked={picked}
           setPicked={setPicked}
           />
