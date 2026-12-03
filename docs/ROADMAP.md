@@ -189,3 +189,11 @@ is cheap. Logic stays in the Rust core with golden fixtures. **Exercise names st
 Left out after challenge: moving the "Last time" panel (the pre-filled weight and reps cover it), the
 translucent bottom bar (the shared look with Iron Log), an in-app update check (a network request), listing in
 app catalogues, and device sync in the native app (not needed while one phone is used).
+
+## Phase 6 — Owner feedback (2026-12-03)
+
+- [x] **R1 Remove one exercise from a workout** — The owner: "very hard to delete exercises from workout, easy to
+  delete whole workout but not specific exercise" (it took deleting every set one by one). Now: a **Remove
+  exercise** chip in the day tools puts a Remove button on every card, and the exercise screen has **Remove from
+  workout** under today's sets. Both act at once with an Undo toast (no confirm, like a set delete). A superset
+  partner left alone counts as ungrouped, so the undo restores everything. Web and Android.
