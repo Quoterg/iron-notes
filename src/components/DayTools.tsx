@@ -13,11 +13,13 @@ export interface DayToolsProps {
   setReordering: (v: boolean) => void;
   grouping: boolean;
   setGrouping: (v: boolean) => void;
+  removing: boolean;
+  setRemoving: (v: boolean) => void;
   picked: Set<string>;
   setPicked: (v: Set<string>) => void;
 }
 
-export default function DayTools({ groups, reordering, setReordering, grouping, setGrouping, picked, setPicked }: DayToolsProps) {
+export default function DayTools({ groups, reordering, setReordering, grouping, setGrouping, removing, setRemoving, picked, setPicked }: DayToolsProps) {
   const d = date.value;
 
   async function remove() {
@@ -25,6 +27,7 @@ export default function DayTools({ groups, reordering, setReordering, grouping, 
     if (!confirm(t('deleteWorkoutQ', { sets: tn('oneSet', 'nSets', daySets.value.length) }))) return;
     setReordering(false);
     setGrouping(false);
+    setRemoving(false);
     const undo = await deleteWorkout(d);
     toast(t('workoutDeleted'), { label: t('undo'), run: () => void undo() });
   }
@@ -50,12 +53,17 @@ export default function DayTools({ groups, reordering, setReordering, grouping, 
         <button class="chip" onClick={() => open({ kind: 'copy', date: d })}>
           {t('copyWorkout')}
         </button>
-        {groups.size > 1 && !grouping && (
+        {!grouping && !reordering && (
+          <button class={removing ? 'chip on' : 'chip'} aria-pressed={removing} onClick={() => setRemoving(!removing)}>
+            {removing ? t('done') : t('removeExercises')}
+          </button>
+        )}
+        {groups.size > 1 && !grouping && !removing && (
           <button class={reordering ? 'chip on' : 'chip'} aria-pressed={reordering} onClick={() => setReordering(!reordering)}>
             {reordering ? t('done') : t('reorder')}
           </button>
         )}
-        {groups.size > 1 && !reordering && (
+        {groups.size > 1 && !reordering && !removing && (
           <button
             class={grouping ? 'chip on' : 'chip'}
             aria-pressed={grouping}

@@ -57,3 +57,31 @@ test('copy, reorder and delete a workout', async ({ page }) => {
   await page.getByRole('button', { name: 'Previous day' }).click();
   await expect(page.locator('main .ex-card')).toHaveCount(2);
 });
+
+test('remove one exercise from a workout: from the day and from its own screen, with undo', async ({ page }) => {
+  await page.goto('./');
+  await log(page, 'flat barbell', 'Flat Barbell Bench Press', '80', '8');
+  await log(page, 'barbell squat', 'Barbell Squat', '120', '5');
+  await log(page, 'overhead', 'Overhead Press', '50', '8');
+  const cards = page.locator('main .ex-card');
+  await expect(cards).toHaveCount(3);
+
+  // From the day: Remove exercise mode, then Remove on one card; undo brings it back.
+  await page.getByRole('button', { name: 'Remove exercise' }).click();
+  await page.getByRole('button', { name: 'Remove: Barbell Squat' }).click();
+  await expect(cards).toHaveCount(2);
+  await expect(page.locator('main')).not.toContainText('Barbell Squat');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(cards).toHaveCount(3);
+  await page.getByRole('button', { name: 'Remove: Barbell Squat' }).click();
+  await expect(cards).toHaveCount(2);
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  // From the exercise's own screen: back to the day without it.
+  await page.getByRole('button', { name: 'Overhead Press' }).click();
+  await page.getByRole('button', { name: 'Remove from workout' }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards.nth(0)).toContainText('Flat Barbell Bench Press');
+  await page.reload();
+  await expect(page.locator('main .ex-card')).toHaveCount(1);
+});

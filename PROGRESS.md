@@ -2,9 +2,9 @@
 
 ## Next up
 
-- **Phase 5 — quality of life** (docs/ROADMAP.md, from the 2026-11-15 walkthrough): Q1 merged (#59). Q2 split:
-  Q1–Q3 merged (#59–#62). Open: Q4 #63 (→ main), Q5 #64 (→ Q4), Q6 (→ Q5); after each base merges: merge
-  origin/main, push, retarget, `review: request`. Phase 5 is otherwise done.
+- **R1 remove one exercise** (Phase 6, owner feedback 2026-12-03): PR open → main. After it merges: a stable
+  release (versionCode/versionName bump + notes) so the owner gets Phase 5 + R1 on the phone.
+- **Phase 5 — quality of life**: all merged (#59–#65).
 - To check on a real phone: automatic backup to a Drive / subfolder (the emulator's picker only allowed the
   storage root), and the onStop timing.
 - Follow-ups: the web has the mode lines but not the tap-to-explain overlay (review of #61); the keyboard can stay
@@ -35,6 +35,18 @@
   AVD `in24` = Android 7.0 x86_64), Rust in ~/.cargo with cargo-ndk 4.1.2.
 - Perf note: initial JS 20.6 KB; `db.ts` helpers used only by lazy screens could move to a lazy module.
 - Local folder is still `~/Projects/train-log`; rename to `~/Projects/iron-notes` later.
+
+## 2026-12-03 — R1 Remove one exercise from a workout
+
+- Owner feedback: removing a single exercise meant deleting its sets one by one. Two ways now, web and Android:
+  a **Remove exercise** chip in the day tools (a mode like Reorder / Superset: a Remove button on every card) and
+  **Remove from workout** under today's sets on the exercise screen (goes back to the day). Both are instant with
+  an Undo toast. `workout.ts` `removeFromDay` / `removeWithUndo` + `db.deleteSets`; native `removeFromDay` in
+  DayTools.kt over the core's `delete_sets` / `put_sets` (no core change).
+- The web day log now leaves reorder / superset / remove mode when another day is shown (native already did).
+- Tests: state-groups.test.ts (only that day's sets go, partner ungrouped, undo restores the superset), e2e
+  workout.spec.ts (both routes + undo + reload). Emulator (next debug, x86_64): remove + undo from the day, remove
+  from the exercise screen — screenshots checked. Initial JS 23.6 KB.
 
 ## 2026-11-15 — Q6 The CSV trap
 

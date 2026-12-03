@@ -4,7 +4,7 @@ import * as db from './lib/db';
 import { dayOrder, groupOf } from './lib/groups';
 import type { WorkoutSet } from './lib/model';
 import { daySets, exercises, loadDay, loadLibrary, records, removeExercise } from './state';
-import { groupExercises, logRoutineDay, ungroupExercise } from './workout';
+import { groupExercises, logRoutineDay, removeFromDay, ungroupExercise } from './workout';
 
 const D = '2026-03-02';
 const order = () => dayOrder(daySets.value);
@@ -70,5 +70,33 @@ describe('superset operations', () => {
   it('a partner left alone after a delete counts as ungrouped', async () => {
     await removeExercise(ids.b);
     expect(groupsOf()[ids.a]).toBeUndefined();
+  });
+});
+
+describe('removing one exercise from a workout', () => {
+  const D2 = '2026-03-09';
+  const D3 = '2026-03-16';
+  it('deletes only its sets that day, keeps the superset partner, and the undo puts it all back', async () => {
+    await loadLibrary();
+    const id = (name: string) => exercises.value.find((e) => e.name === name)!.id;
+    const [squat, row, press] = [id('Barbell Squat'), id('Flat Barbell Bench Press'), id('Overhead Press')];
+    const sets: WorkoutSet[] = [
+      { id: 'r1', date: D2, exerciseId: squat, order: 1001, weight: 100, reps: 5, group: 'g' },
+      { id: 'r2', date: D2, exerciseId: row, order: 1002, weight: 60, reps: 8, group: 'g' },
+      { id: 'r3', date: D2, exerciseId: press, order: 1003, weight: 40, reps: 8 },
+      { id: 'r4', date: D2, exerciseId: squat, order: 1004, weight: 105, reps: 5, group: 'g' },
+      { id: 'r5', date: D3, exerciseId: squat, order: 1005, weight: 90, reps: 5 },
+    ];
+    await db.putSets(sets);
+    await loadDay(D2);
+    const undo = await removeFromDay(squat);
+    expect(daySets.value.map((s) => s.id)).toEqual(['r2', 'r3']);
+    expect(groupsOf()[row]).toBeUndefined(); // left alone: no longer a superset
+    expect((await db.setsOn(D3)).map((s) => s.id)).toEqual(['r5']); // other days untouched
+    await undo();
+    expect(daySets.value.map((s) => s.id)).toEqual(['r1', 'r2', 'r3', 'r4']);
+    expect(groupsOf()[squat]).toBeDefined();
+    expect(groupsOf()[squat]).toBe(groupsOf()[row]);
+    expect(await removeFromDay('nope')).toBeTypeOf('function'); // nothing to remove: a no-op undo
   });
 });

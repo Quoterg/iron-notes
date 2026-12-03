@@ -3,8 +3,9 @@
 import { byOrder, previousWorkout, uid } from './lib/calc';
 import { snapperFor } from './lib/tools';
 import * as db from './lib/db';
+import { t } from './lib/i18n';
 import type { RoutineDay, Routine, WorkoutSet } from './lib/model';
-import { afterWrite, allSetsOf, applyToCache, date, dayComment, daySets, exById, loadDay, nextOrder, routines, saveSettings, settings, setsVersion } from './state';
+import { afterWrite, allSetsOf, applyToCache, date, dayComment, daySets, exById, loadDay, nextOrder, routines, saveSettings, settings, setsVersion, toast } from './state';
 
 /** Copies sets to `to` (new ids, in their order, after anything already logged there; comments not copied). */
 export async function copySets(sets: readonly WorkoutSet[], to: string): Promise<void> {
@@ -64,6 +65,28 @@ export async function ungroupExercise(exerciseId: string): Promise<void> {
   const remaining = current.filter((o) => o.group === g && o.exerciseId !== exerciseId).length;
   const groupOf = new Map(current.map((o) => [o.exerciseId, o.exerciseId === exerciseId || (o.group === g && remaining < 2) ? undefined : o.group]));
   await rewriteDay(current.map((o) => o.exerciseId), (id) => groupOf.get(id));
+}
+
+/**
+ * Takes one exercise out of the shown day (all its sets that day); returns an undo. Its superset partner
+ * left alone counts as ungrouped, so the undo puts everything back exactly as it was. `day`: that day's
+ * sets (the exercise screen passes its own day's).
+ */
+export async function removeFromDay(exerciseId: string, day: readonly WorkoutSet[] = daySets.value): Promise<() => Promise<void>> {
+  const gone = day.filter((s) => s.exerciseId === exerciseId);
+  if (!gone.length) return async () => {};
+  await db.deleteSets(gone.map((s) => s.id));
+  await afterWrite(gone, true);
+  return async () => {
+    await db.putSets(gone);
+    await afterWrite(gone);
+  };
+}
+
+/** `removeFromDay` with the "Removed. Undo" toast (the day log's and the exercise screen's button). */
+export async function removeWithUndo(exerciseId: string, name: string, day?: readonly WorkoutSet[]): Promise<void> {
+  const undo = await removeFromDay(exerciseId, day);
+  toast(t('exRemoved', { name }), { label: t('undo'), run: () => void undo() });
 }
 
 /** Deletes a whole day (sets and comment); returns an undo. */
