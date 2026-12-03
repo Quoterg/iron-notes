@@ -126,7 +126,7 @@ The app has two build flavours (`native/app/build.gradle.kts`):
 | Flavour  | Package                            | Name              | Version code | Use                         |
 |----------|------------------------------------|-------------------|--------------|-----------------------------|
 | `next`   | `io.github.quoterg.ironnotes.next` | Iron Notes Next   | 1            | beta, installs beside the TWA |
-| `stable` | `io.github.quoterg.ironnotes`      | Iron Notes        | 100          | the cut-over: updates the TWA (code 2) |
+| `stable` | `io.github.quoterg.ironnotes`      | Iron Notes        | 101 (2.1.0)  | the release (100 = 2.0.0 replaced the TWA) |
 
 Both keep the code namespace `io.github.quoterg.ironnotes.next` (so the activity is
 `io.github.quoterg.ironnotes.next.MainActivity` in both, and the manifest's `.MainActivity` resolves to it) —
@@ -152,9 +152,12 @@ and would block later updates); for a local size check only, pass `-PdebugSigned
      app/build/outputs/apk/stable/release/app-stable-arm64-v8a-release.apk | grep SHA-256
    ```
    For Google Play, use `./gradlew :app:bundleStableRelease` (an `.aab` file) instead.
-3. Publish a GitHub release `v2.0.0` with `app-stable-arm64-v8a-release.apk` (most phones),
-   `app-stable-armeabi-v7a-release.apk` (old 32-bit phones) and `app-stable-universal-release.apk`.
-   For the next native release, raise `versionCode` and `versionName` in the `stable` flavour.
+3. Publish a GitHub release `v<versionName>` (e.g. `v2.1.0`) with `app-stable-arm64-v8a-release.apk` (most
+   phones), `app-stable-armeabi-v7a-release.apk` (old 32-bit phones) and `app-stable-universal-release.apk`;
+   the text is the newest section of `docs/RELEASE-NOTES.md`.
+   For the next native release, raise `versionCode` and `versionName` in the `stable` flavour and add a section
+   to `docs/RELEASE-NOTES.md`. An installed release updates in place (same key, higher code): steps 4–5 were the
+   one-time move from the TWA.
 4. On the phone, install the APK over the TWA. Android shows it as an update. Then move the data:
    open iron-notes.pages.dev in Chrome (the TWA's data is Chrome's), go to Settings →
    **Move to the Android app**, and choose **Iron Notes**. You can do this before or after the
