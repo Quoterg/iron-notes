@@ -19,16 +19,34 @@ import io.github.quoterg.ironnotes.core.Exercise
 import io.github.quoterg.ironnotes.core.LoadType
 import io.github.quoterg.ironnotes.core.WorkoutSet
 
-/** The log's reorder / superset modes (Log.tsx state), shared by the exercise cards and the tools bar. */
+/** The log's reorder / superset / remove modes (Log.tsx state), shared by the exercise cards and the tools bar. */
 class DayToolsState {
     var reordering by mutableStateOf(false)
     var grouping by mutableStateOf(false)
+    var removing by mutableStateOf(false)
     var picked by mutableStateOf<Set<String>>(emptySet())
 
     fun reset() {
         reordering = false
         grouping = false
+        removing = false
         picked = emptySet()
+    }
+}
+
+/**
+ * workout.ts `removeWithUndo`: takes one exercise out of `date`'s workout (all its sets that day), then the
+ * "Removed. Undo" toast. A superset partner left alone counts as ungrouped, so the undo puts it all back.
+ */
+fun removeFromDay(state: AppState, date: String, ex: Exercise, sets: List<WorkoutSet>, after: () -> Unit = {}) {
+    val gone = sets.filter { it.exerciseId == ex.id && it.date == date }
+    if (gone.isEmpty()) return
+    state.run({ it.deleteSets(gone.map { s -> s.id }) }) {
+        if (state.date == date) state.loadDay(date)
+        after()
+        state.showToast(state.t("exRemoved", "name" to state.i18n.shown("exercises", ex.name)), state.t("undo")) {
+            state.run({ it.putSets(gone) }) { if (state.date == date) state.loadDay(date) }
+        }
     }
 }
 
@@ -93,14 +111,21 @@ fun DayTools(state: AppState, day: DayData, groups: List<Pair<Exercise, List<Wor
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip(state.t("saveAsWorkout"), false, { state.open(Screen.SaveWorkout(date)) })
         Chip(state.t("copyWorkout"), false, { state.open(Screen.Copy(date)) })
-        if (groups.size > 1 && !tools.grouping) {
+        if (!tools.grouping && !tools.reordering) {
+            Chip(
+                if (tools.removing) state.t("done") else state.t("removeExercises"), tools.removing,
+                { tools.removing = !tools.removing },
+                Modifier.semantics { stateDescription = if (tools.removing) "on" else "off" },
+            )
+        }
+        if (groups.size > 1 && !tools.grouping && !tools.removing) {
             Chip(
                 if (tools.reordering) state.t("done") else state.t("reorder"), tools.reordering,
                 { tools.reordering = !tools.reordering },
                 Modifier.semantics { stateDescription = if (tools.reordering) "on" else "off" },
             )
         }
-        if (groups.size > 1 && !tools.reordering) {
+        if (groups.size > 1 && !tools.reordering && !tools.removing) {
             Chip(
                 if (tools.grouping) state.t("done") else state.t("superset"), tools.grouping,
                 { tools.grouping = !tools.grouping; tools.picked = emptySet() },

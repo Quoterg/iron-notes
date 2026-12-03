@@ -511,6 +511,10 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
                                 SetRow(state, ex, load, i + 1, s, sel == s.id, s.id in records, if (hasReps) effortText(state, s) else "", if (hasReps) eff[s.id] else null, st.markDone || s.planned == true, { tick(s, it) }) { select(s) }
                             }
                         }
+                        // The whole exercise out of this workout (undoable): back to the day.
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Btn(state.t("removeFromWorkout"), { removeFromDay(state, date, ex, todays) { state.back() } }, kind = BtnKind.DANGER, small = true)
+                        }
                     }
                 } else {
                     Txt(state.t("noSetsYet"), Modifier.fillMaxWidth().padding(vertical = 12.dp), muted = true, align = TextAlign.Center)

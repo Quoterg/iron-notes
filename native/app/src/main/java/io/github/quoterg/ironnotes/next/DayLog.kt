@@ -115,6 +115,7 @@ fun DayLog(state: AppState) {
         )
         DayMuscles(state, date)
         if (tools.grouping) Txt(state.t("pickForSuperset"), Modifier.fillMaxWidth().padding(bottom = 8.dp), muted = true, small = true, align = TextAlign.Center)
+        if (tools.removing) Txt(state.t("pickToRemove"), Modifier.fillMaxWidth().padding(bottom = 8.dp), muted = true, small = true, align = TextAlign.Center)
         for ((i, e) in entries.withIndex()) {
             val ex = e.ex
             Card(borderColor = e.color) {
@@ -147,6 +148,18 @@ fun DayLog(state: AppState) {
                     }
                     if (tools.grouping && e.color != null) {
                         Btn(state.t("ungroup"), { state.run({ it.ungroupExercise(date, ex.id) }) { state.loadDay(date) } }, small = true)
+                    }
+                    if (tools.removing) {
+                        Btn(
+                            state.t("removeEx"),
+                            {
+                                if (entries.size < 2) tools.removing = false // that was the last one
+                                removeFromDay(state, date, ex, day.sets)
+                            },
+                            Modifier.semantics { contentDescription = "${state.t("removeEx")}: $exName" },
+                            kind = BtnKind.DANGER,
+                            small = true,
+                        )
                     }
                     if (tools.reordering) {
                         IconBtn("↑", "${state.t("moveUp")}: $exName", { state.run({ it.moveExercise(date, ex.id, -1) }) { state.loadDay(date) } }, small = true, enabled = i > 0)
