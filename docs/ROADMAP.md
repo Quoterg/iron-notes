@@ -212,4 +212,5 @@ app catalogues, and device sync in the native app (not needed while one phone is
 - [x] **E1 Effective reps from the studies** — "Go deeper in the research of effective reps and improve the math."
   A hard set is 5 at any weight, 6 % off per rep in reserve, half for reps after failure, effort estimated against the
   lifter's strength at the time. Design and sources in docs/TRAINING-MODES.md.
-- [ ] **D1 Rosa molnen** — Iron Log's new theme (its M89) in both apps, day and night.
+- [x] **D1 Rosa molnen** — Iron Log's new theme (its M89) in both apps, day and night: its colours, tab icons, and a
+  small sunset over the day log whose sun follows the planned sets.

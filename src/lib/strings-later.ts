@@ -416,6 +416,7 @@ export const later = {
   syncNoCamera: 'No camera scanning here. Paste the code below.',
   syncPasteLabel: 'Or paste the code',
   syncUseCode: 'Use the code',
+  new_21b: 'A new look, day and night: pink clouds, as in Iron Log. In the day log the sun goes down as the planned sets get done.',
   new_21a: 'Effective reps follow newer research: a hard set counts 5 whether heavy or light, each rep in reserve takes off about 6 %, and reps after failure count half. Old workouts are recounted, and the HIT goal is now 15 (still 3 hard sets). Tap an “eff.” number for the details.',
   new_20a: 'Sync between your devices (Settings → Sync): scan a QR code on the same Wi-Fi; direct and encrypted, no account or server.',
   summary: 'Workout summary',

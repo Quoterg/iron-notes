@@ -176,10 +176,10 @@ function drawCard(title: string, stats: [string, string][], goals: string, lines
   if (!g) return Promise.resolve(null);
   const css = getComputedStyle(document.documentElement);
   const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-  const bg = v('--bg', '#050912');
-  const text = v('--text', '#e6fffa');
-  const muted = v('--muted', '#8a94a6');
-  const accent = v('--accent', '#2bffcf');
+  const bg = v('--bg', '#1b1843');
+  const text = v('--text', '#fbf7f2');
+  const muted = v('--muted', '#cfc3e4');
+  const accent = v('--accent', '#ffaebf');
   const font = (px: number, bold = false) => `${bold ? '700 ' : ''}${px}px system-ui, -apple-system, Segoe UI, Roboto, sans-serif`;
   g.fillStyle = bg;
   g.fillRect(0, 0, W, H);

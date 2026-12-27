@@ -1,10 +1,10 @@
-// Theme (same as Iron Log): Auto (follows the phone), Day ("Daylight") or Night ("Hologram"). Kept per
+// Theme (same as Iron Log): Auto (follows the phone), Day or Night of "Rosa molnen". Kept per
 // device; the boot script in index.html (src/csp.ts THEME_BOOT) applies it before first paint.
 import { signal } from '@preact/signals';
 
 export type ThemeChoice = 'auto' | 'day' | 'night';
 const KEY = 'iron-notes-theme';
-const BAR = { day: '#eef1f8', night: '#050912' };
+const BAR = { day: '#d5d0f6', night: '#1a1340' };
 
 function saved(): ThemeChoice {
   try {

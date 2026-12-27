@@ -119,5 +119,5 @@ internal fun bodyText(state: AppState, userValue: Double, unit: String): String 
 @Composable
 internal fun chartColor(up: Boolean) = if (up) chartPoint(LocalPalette.current) else chartTrend(LocalPalette.current)
 
-internal fun chartPoint(p: Palette) = if (p.dark) androidx.compose.ui.graphics.Color(0xFFB78CFF) else androidx.compose.ui.graphics.Color(0xFF7B5CFF)
-internal fun chartTrend(p: Palette) = if (p.dark) androidx.compose.ui.graphics.Color(0xFF2BFFCF) else androidx.compose.ui.graphics.Color(0xFF0F9C7D)
+internal fun chartPoint(p: Palette) = p.chartPoint
+internal fun chartTrend(p: Palette) = p.chartTrend

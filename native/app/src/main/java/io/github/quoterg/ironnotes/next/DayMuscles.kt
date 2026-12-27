@@ -1,5 +1,6 @@
 package io.github.quoterg.ironnotes.next
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +69,7 @@ fun DayMuscles(state: AppState, date: String) {
                     null -> { color = p.text; border = p.cardBorder }
                 }
             }
-            Box(Modifier.border(1.dp, border, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp)) {
+            Box(Modifier.background(p.btn, CircleShape).border(1.dp, border, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp)) {
                 Txt(text, size = 13.sp, color = color)
             }
         }

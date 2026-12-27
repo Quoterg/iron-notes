@@ -464,6 +464,7 @@ const strings: Record<Key, string> = {
   syncNoCamera: 'Kameraskanning finns inte här. Klistra in koden nedan.',
   syncPasteLabel: 'Eller klistra in koden',
   syncUseCode: 'Använd koden',
+  new_21b: 'Nytt utseende, dag och natt: rosa moln, som i Iron Log. I dagens logg går solen ner i takt med att de planerade seten blir klara.',
   new_21a: 'Effektiva reps följer nyare forskning: ett hårt set räknas som 5 oavsett om det är tungt eller lätt, varje rep i reserv drar av ungefär 6 % och reps efter failure räknas till hälften. Gamla pass räknas om, och målet för HIT är nu 15 (fortfarande 3 hårda set). Tryck på en ”eff.”-siffra för detaljer.',
   new_20a: 'Synka mellan dina enheter (Inställningar → Synka): skanna en QR-kod på samma wifi; direkt och krypterat, utan konto eller server.',
   summary: 'Sammanfattning av passet',

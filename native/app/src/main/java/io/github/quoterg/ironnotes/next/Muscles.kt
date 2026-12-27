@@ -125,7 +125,7 @@ fun MusclesScreen(state: AppState) {
                             ) {
                                 Txt(state.t(muscleKey(r.muscle)), bold = on, color = if (on) p.accent else null)
                             }
-                            Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(p.active)) {
+                            Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(p.track)) {
                                 Box(
                                     Modifier.fillMaxHeight().fillMaxWidth((total / d.scale).toFloat().coerceIn(0.001f, 1f))
                                         .clip(RoundedCornerShape(5.dp)).background(p.accent),

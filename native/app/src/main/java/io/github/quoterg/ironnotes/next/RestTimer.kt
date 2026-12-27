@@ -310,8 +310,8 @@ fun RestTimerBar(state: AppState, timer: RestTimer, modifier: Modifier = Modifie
     }
     val p = LocalPalette.current
     val over = left <= 0
-    val fg = if (over) Color(0xFF1A1200) else p.primaryText
-    val bg = if (over) p.gold else p.primary
+    val fg = if (over) Color(0xFF1A1200) else p.accentText
+    val bg = if (over) p.gold else p.accent
     Row(
         modifier
             .navigationBarsPadding()

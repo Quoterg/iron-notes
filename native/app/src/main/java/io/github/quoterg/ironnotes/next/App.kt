@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -124,26 +125,29 @@ private fun StackTop(state: AppState, docked: Boolean) {
     val top = state.stack.lastOrNull() ?: return
     holder.SaveableStateProvider(keys.last()) {
         // Opaque to the bottom, so the tab bar doesn't show through the timer's strip.
-        Box(Modifier.fillMaxSize().background(LocalPalette.current.bg)) {
+        Box(Modifier.fillMaxSize().background(LocalPalette.current.bg).glow(LocalPalette.current)) {
             Box(Modifier.fillMaxSize().reserve(docked, STACK_TIMER_SPACE)) { ScreenView(state, top) }
         }
     }
 }
 
 /** The background glows (styles.css `--glow`). */
-private fun Modifier.glow(p: Palette) = drawBehind {
-    drawRect(Brush.radialGradient(listOf(p.glowA, Color.Transparent), center = Offset(0f, size.height * 0.18f), radius = size.width * 0.9f))
-    drawRect(Brush.radialGradient(listOf(p.glowB, Color.Transparent), center = Offset(size.width, size.height * 0.6f), radius = size.width * 0.9f))
+internal fun Modifier.glow(p: Palette) = drawBehind {
+    drawRect(Brush.verticalGradient(0.5f to Color.Transparent, 1f to p.foot))
+    drawRect(Brush.verticalGradient(listOf(p.top, Color.Transparent), endY = 150.dp.toPx()))
+    val far = size.maxDimension
+    drawRect(Brush.radialGradient(listOf(p.glowB, Color.Transparent), center = Offset.Zero, radius = far * 0.4f))
+    drawRect(Brush.radialGradient(listOf(p.glowA, Color.Transparent), center = Offset(size.width, size.height * 0.06f), radius = far * 0.45f))
 }
 
 @Composable
 private fun TopBar(state: AppState) {
     val p = LocalPalette.current
-    Column(Modifier.fillMaxWidth().background(p.bar).statusBarsPadding()) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+    // On the log the header is the top of the day's sky (Sky.kt).
+    Column(Modifier.fillMaxWidth().then(if (state.tab == Tab.LOG) Modifier.background(Brush.verticalGradient(listOf(p.top, p.dusk))) else Modifier).statusBarsPadding()) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
             if (state.tab == Tab.LOG) DateNav(state) else Txt(state.t(state.tab.key), Modifier.semantics { heading() }, bold = true, size = 21.sp)
         }
-        Box(Modifier.fillMaxWidth().heightIn(min = 1.dp).background(p.line))
     }
 }
 
@@ -170,7 +174,6 @@ private fun TabContent(state: AppState) {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .widthIn(max = 640.dp)
                     // Swipe left/right to change day (app.tsx swipeStart/swipeEnd: > 70 px, mostly sideways).
                     .pointerInput(state.date) {
                         detectHorizontalDragGestures(
@@ -178,10 +181,11 @@ private fun TabContent(state: AppState) {
                             onDragEnd = { if (abs(dx) > 70.dp.toPx()) state.loadDay(addDays(state.date, if (dx < 0) 1 else -1)) },
                         ) { _, d -> dx += d }
                     }
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 160.dp),
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                DayLog(state)
+                Sky(state)
+                Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 160.dp)) { DayLog(state) }
             }
         }
         Tab.CALENDAR -> CalendarTab(state)
@@ -207,19 +211,18 @@ private fun TabBar(state: AppState, modifier: Modifier) {
             .fillMaxWidth()
             .clip(shape)
             .background(p.nav, shape)
-            .border(1.dp, p.cardBorder, shape)
+            .border(1.dp, p.line, shape)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         for (tab in Tab.entries) {
             val active = state.tab == tab
             val tabShape = RoundedCornerShape(20.dp)
-            Box(
+            Column(
                 Modifier
                     .weight(1f)
-                    .heightIn(min = 52.dp)
+                    .heightIn(min = 56.dp)
                     .clip(tabShape)
-                    .background(if (active) p.active else Color.Transparent, tabShape)
                     .clickable(role = Role.Tab) {
                         // Log, tapped on the log of another day: back to today.
                         if (active && tab == Tab.LOG && state.date != today()) state.loadDay(today())
@@ -227,8 +230,18 @@ private fun TabBar(state: AppState, modifier: Modifier) {
                     }
                     .semantics { selected = active }
                     .padding(horizontal = 4.dp),
-                contentAlignment = Alignment.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
+                Box(
+                    Modifier.padding(bottom = 2.dp).size(48.dp, 28.dp).background(if (active) p.active else Color.Transparent, RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.compose.foundation.Image(
+                        tab.icon, null, Modifier.size(24.dp),
+                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(if (active) p.activeText else p.muted),
+                    )
+                }
                 // Long names ("Inställningar") shrink to fit on one line instead of breaking mid-word
                 // (hyphenation patterns aren't available on every Android version).
                 androidx.compose.foundation.text.BasicText(
@@ -239,7 +252,7 @@ private fun TabBar(state: AppState, modifier: Modifier) {
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     ),
                     maxLines = 1,
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp),
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp),
                 )
             }
         }
@@ -278,15 +291,15 @@ private fun ToastView(state: AppState, toast: Toast, modifier: Modifier) {
             .navigationBarsPadding()
             .padding(start = 16.dp, end = 16.dp, bottom = 150.dp)
             .clip(shape)
-            .background(p.primary, shape)
+            .background(p.accent, shape)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Txt(toast.text, bold = true, color = p.primaryText)
+        Txt(toast.text, bold = true, color = p.accentText)
         if (toast.actionLabel != null && toast.action != null) {
             Box(Modifier.clickable(role = Role.Button) { state.dismissToast(); toast.action.invoke() }.padding(4.dp)) {
-                Txt(toast.actionLabel, bold = true, color = p.primaryText)
+                Txt(toast.actionLabel, bold = true, color = p.accentText)
             }
         }
     }

@@ -13,6 +13,7 @@ import { catById, date, dayComment, dayLoaded, daySets, exById, records, setting
 
 import { lazyView } from '../lazy';
 import { Dot, Trophy } from './icons';
+import { Sky } from './Sky';
 
 /**
  * Runs a workout operation from its lazy chunk (loaded on the first tap, prefetched when idle). If the
@@ -27,6 +28,15 @@ const dayMuscles = lazyView(() => import('./DayMuscles'), { quiet: true });
 const dayPlan = lazyView(() => import('./DayPlan'), { quiet: true });
 
 export function Log() {
+  return (
+    <>
+      <Sky />
+      <Day />
+    </>
+  );
+}
+
+function Day() {
   const d = date.value;
   const sets = daySets.value;
   const s = settings.value;

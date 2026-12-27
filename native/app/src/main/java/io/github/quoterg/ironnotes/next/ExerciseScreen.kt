@@ -813,10 +813,10 @@ private fun SetRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
-                    Modifier.size(24.dp).background(if (on) p.primary else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(6.dp))
-                        .border(2.dp, if (on) p.primary else p.muted, RoundedCornerShape(6.dp)),
+                    Modifier.size(24.dp).background(if (on) p.accent else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(6.dp))
+                        .border(2.dp, if (on) p.accent else p.muted, RoundedCornerShape(6.dp)),
                     contentAlignment = Alignment.Center,
-                ) { if (on) Txt("✓", color = p.primaryText, bold = true, small = true) }
+                ) { if (on) Txt("✓", color = p.accentText, bold = true, small = true) }
             }
         }
     }
