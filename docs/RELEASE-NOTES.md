@@ -15,10 +15,12 @@ Paste the newest section into the GitHub release.
 - Routines: changing the number of sets keeps each set's own weight and reps; the day's name saves itself.
 - English text shows English dates on a Swedish phone.
 - Quick changes in a row are saved in the order you made them.
+- A workout comment is kept when you leave with Back (with Undo).
+- A file far too big to be a backup or export is refused instead of crashing the import.
 - Summary: the best set on an assistance machine is the one with the least help.
 
 **Better**
-- Tapping a logged set scrolls to the form. Clear can be undone. Ticking off a planned set starts the rest.
+- Tapping a logged set scrolls to the form. Clear, and deleting a routine, can be undone. Ticking off a planned set starts the rest.
 - Back goes from a category to the categories, and from a routine's exercise list to the routine.
 - Tapping Log on another day goes to today.
 - A new exercise starts with the name you searched for.

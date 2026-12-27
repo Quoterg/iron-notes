@@ -486,7 +486,7 @@ private fun BackupCard(state: AppState, ctx: Context) {
     }
     val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        state.runFile({ ctx.contentResolver.openInputStream(uri)?.use { readTextCapped(it) } ?: error(state.t("notBackup")) }) { restoreText = it }
+        state.runFile({ (ctx.contentResolver.openInputStream(uri) ?: error(state.t("notBackup"))).use { readTextCapped(it) } ?: error(state.fileTooBig()) }) { restoreText = it }
     }
 
     fun restore(json: String) {

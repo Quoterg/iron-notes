@@ -43,9 +43,19 @@ object RoutineStore {
     }
 
     fun remove(state: AppState, id: String) {
+        val gone = list?.firstOrNull { it.id == id } ?: return
+        val program = state.settings.program?.takeIf { it.routineId == id }
         list = list?.filter { it.id != id }
         // It may have been the program: the core ends that too.
-        state.run({ it.deleteRoutine(id) }) { state.reloadSettings() }
+        state.run({ it.deleteRoutine(id); it.settings() }) {
+            state.applySettings(it)
+            state.showToast(state.t("routineDeleted"), state.t("undo")) {
+                put(gone)
+                state.run({ c -> c.putRoutine(gone) })
+                // The program too, unless another one was started meanwhile.
+                if (program != null && state.settings.program == null) state.putSettings(state.settings.copy(program = program))
+            }
+        }
     }
 
     /** Replaces or adds a routine the core already stored (save_workout, start_program). */

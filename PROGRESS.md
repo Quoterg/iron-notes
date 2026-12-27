@@ -5,8 +5,7 @@
 - **S1 bugs** (Phase 7, owner feedback 2026-12-27) + **release 2.2.0** (stable versionCode 102, notes in
   docs/RELEASE-NOTES.md): in review. After the merge the owner builds and signs (docs/NATIVE.md "Release", step 2).
 - 2.1.0 is installed on the owner's phone and published (v2.1.0).
-- S1 left open: the workout comment is dropped without asking when leaving with Back; Import reads a file of any
-  size; deleting a routine has no undo.
+- **S2 the three left over** (stacked on S1): in review; belongs in the same 2.2.0 release.
 - **Phase 5 — quality of life**: all merged (#59–#65).
 - To check on a real phone: automatic backup to a Drive / subfolder (the emulator's picker only allowed the
   storage root), and the onStop timing.
@@ -38,6 +37,12 @@
   AVD `in24` = Android 7.0 x86_64), Rust in ~/.cargo with cargo-ndk 4.1.2.
 - Perf note: initial JS 20.6 KB; `db.ts` helpers used only by lazy screens could move to a lazy module.
 - Local folder is still `~/Projects/train-log`; rename to `~/Projects/iron-notes` later.
+
+## 2026-12-27 — S2 The three left over from S1
+
+- Leaving the workout comment in any way saves it, with Undo; its Android screen scrolls above the keyboard.
+- Deleting a routine has Undo; the program it ran comes back too, unless another was started meanwhile.
+- Imports (FitNotes, Iron Log, restore) refuse files over 64 MB before reading them. Tests: keep.spec.ts.
 
 ## 2026-12-27 — S1 Bugs in the logging flow
 

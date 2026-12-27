@@ -92,8 +92,9 @@ export default function RoutineSheet({ id }: { id: string }) {
             class="btn danger"
             onClick={async () => {
               if (!confirm(t('deleteRoutineQ'))) return;
-              await removeRoutine(r.id);
+              const undo = await removeRoutine(r.id);
               back();
+              toast(t('routineDeleted'), { label: t('undo'), run: () => void undo() });
             }}
           >
             {t('deleteRoutine')}
