@@ -63,7 +63,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-/** Theme.ts `ThemeChoice`: Auto follows the phone, Day is "Daylight", Night is "Hologram". Kept per device. */
+/** Theme.ts `ThemeChoice`: Auto follows the phone, Day and Night are "Rosa molnen". Kept per device. */
 enum class ThemeChoice(val night: Boolean?) {
     AUTO(null), DAY(false), NIGHT(true);
 
@@ -150,10 +150,10 @@ private fun Check(label: String, checked: Boolean, onChange: (Boolean) -> Unit) 
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.size(24.dp).clip(shape).background(if (checked) p.primary else p.inner, shape).border(1.dp, if (checked) p.primary else p.line, shape),
+            Modifier.size(24.dp).clip(shape).background(if (checked) p.accent else p.inner, shape).border(1.dp, if (checked) p.accent else p.line, shape),
             contentAlignment = Alignment.Center,
         ) {
-            if (checked) Txt("✓", color = p.primaryText, bold = true, size = 16.sp)
+            if (checked) Txt("✓", color = p.accentText, bold = true, size = 16.sp)
         }
         Txt(label, Modifier.weight(1f))
     }

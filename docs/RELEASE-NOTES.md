@@ -5,6 +5,8 @@ Paste the newest section into the GitHub release.
 ## 2.3.0 (versionCode 103)
 
 **New**
+- A new look, day and night: Iron Log's pink clouds. The day log has a small sunset: the sun goes down as the planned
+  sets get done. The tabs have icons.
 - Effective reps follow newer research. A hard set counts 5 whether it is heavy or light, each rep in reserve takes off
   about 6 %, and reps after failure count half. Old workouts are recounted, and the HIT goal is 15 instead of 20:
   still three hard sets.

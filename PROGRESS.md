@@ -2,7 +2,8 @@
 
 ## Next up
 
-- **E1 effective reps** (Phase 8, owner 2026-12-27): in review. Next: **D1 the Rosa molnen theme** (stacked).
+- **E1 effective reps** (Phase 8, owner 2026-12-27): and **D1 the Rosa molnen theme** (stacked) + release
+  2.3.0 (versionCode 103, includes 2.2.0): in review. After the merge the owner builds and signs (docs/NATIVE.md "Release", step 2).
 - 2.1.0 is installed on the owner's phone and published (v2.1.0).
 - S1 and S2 (bugs) are merged (#68, #69); not known to be built yet.
 - **Phase 5 — quality of life**: all merged (#59–#65).
@@ -36,6 +37,15 @@
   AVD `in24` = Android 7.0 x86_64), Rust in ~/.cargo with cargo-ndk 4.1.2.
 - Perf note: initial JS 20.6 KB; `db.ts` helpers used only by lazy screens could move to a lazy module.
 - Local folder is still `~/Projects/train-log`; rename to `~/Projects/iron-notes` later.
+
+## 2026-12-27 — D1: Rosa molnen
+
+- Colours are Iron Log's tokens (its M89), at the top of styles.css and in native Theme.kt (`RosaDay`, `RosaNight`). `--top`
+  is the status bar's colour: the same value in theme.ts, index.html + csp.ts (hash!) and the manifests.
+- `Sky.tsx` / `Sky.kt`: 88 px of sky over the day log, not Iron Log's full hero, since logging needs the room. The sun
+  crosses it as planned sets get done; decoration only (aria-hidden).
+- The app icon is unchanged (a new one is the owner's call), and so are category colours (user data).
+- On Android 7 the system's navigation buttons stay white on the light theme (dark ones need Android 8).
 
 ## 2026-12-27 — E1: effective reps from the studies
 

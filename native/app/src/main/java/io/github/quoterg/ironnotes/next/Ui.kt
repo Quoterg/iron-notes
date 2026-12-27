@@ -124,9 +124,9 @@ fun Btn(
     val p = LocalPalette.current
     val shape = RoundedCornerShape(14.dp)
     val (bg, fg, border) = when (kind) {
-        BtnKind.PRIMARY -> Triple(p.primary, p.primaryText, p.primary)
-        BtnKind.DANGER -> Triple(p.card, p.over, p.cardBorder)
-        BtnKind.NORMAL -> Triple(p.card, p.text, p.cardBorder)
+        BtnKind.PRIMARY -> Triple(p.accent, p.accentText, p.accent)
+        BtnKind.DANGER -> Triple(p.btn, p.over, Color.Transparent)
+        BtnKind.NORMAL -> Triple(p.btn, p.text, Color.Transparent)
     }
     Box(
         modifier
@@ -148,20 +148,19 @@ fun Btn(
 @Composable
 fun IconBtn(symbol: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, small: Boolean = false, enabled: Boolean = true) {
     val p = LocalPalette.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = CircleShape
     val side = if (small) 40.dp else 44.dp
     Box(
         modifier
             .size(side)
             .alpha(if (enabled) 1f else 0.5f)
             .clip(shape)
-            .background(p.card, shape)
-            .border(1.dp, p.cardBorder, shape)
+            .background(p.btn, shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Txt(symbol, size = if (small) 18.sp else 24.sp)
+        Txt(symbol, size = if (small) 18.sp else 24.sp, color = p.accent)
     }
 }
 
@@ -182,8 +181,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
         modifier
             .heightIn(min = 36.dp)
             .clip(CircleShape)
-            .background(if (selected) p.active else p.card, CircleShape)
-            .border(1.dp, p.cardBorder, CircleShape)
+            .background(if (selected) p.active else p.btn, CircleShape)
             .clickable(role = Role.Tab, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
@@ -290,9 +288,9 @@ fun Trophy(label: String, modifier: Modifier = Modifier) {
 @Composable
 fun Sheet(title: String, onBack: () -> Unit, backLabel: String, actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     val p = LocalPalette.current
-    Column(Modifier.fillMaxSize().background(p.bg)) {
+    Column(Modifier.fillMaxSize().background(p.bg).glow(p)) {
         Row(
-            Modifier.fillMaxWidth().background(p.bg).statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -300,7 +298,6 @@ fun Sheet(title: String, onBack: () -> Unit, backLabel: String, actions: @Compos
             Txt(title, Modifier.weight(1f).semantics { heading() }, bold = true, size = 19.sp, maxLines = 2)
             actions()
         }
-        Box(Modifier.fillMaxWidth().background(p.line).size(height = 1.dp, width = 0.dp))
         Column(Modifier.fillMaxSize().widthIn(max = 640.dp), content = content)
     }
 }

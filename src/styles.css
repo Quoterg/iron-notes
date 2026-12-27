@@ -1,64 +1,76 @@
-/* Iron Log's design system (themes "Daylight" = day, "Hologram" = night), plus Iron Notes' own parts
-   at the end. Plain CSS, system fonts, no blur filters: cheap to paint on old GPUs. The theme boot
-   script (src/csp.ts, inline in index.html) sets data-theme before first paint. */
+/* Iron Log's design system in its "Rosa molnen" colours (its M89): a pink evening sky by day, dusk at
+   night; plus Iron Notes' own parts at the end. Plain CSS, system fonts, no blur filters: cheap to paint
+   on old GPUs. The theme boot script (src/csp.ts, inline in index.html) sets data-theme before first
+   paint. --top is the status bar's colour: the same value in theme.ts, index.html + csp.ts and the
+   manifests. */
 :root {
-  --bg: #eef1f8;
-  --glow: radial-gradient(circle at 0% 18%, rgba(43, 230, 190, 0.3), transparent 45%), radial-gradient(circle at 100% 60%, rgba(150, 110, 255, 0.24), transparent 45%);
-  --card: rgba(255, 255, 255, 0.62);
-  --card-solid: #f8f9fc;
-  --card-border: rgba(255, 255, 255, 0.95);
-  --card-shadow: 0 8px 28px rgba(24, 32, 46, 0.08);
-  --inner: rgba(255, 255, 255, 0.7);
-  --bar: rgba(238, 241, 248, 0.92);
-  --nav: rgba(255, 255, 255, 0.96);
-  --text: #18202e;
-  --muted: #4f596b;
-  --line: rgba(24, 32, 46, 0.1);
-  --accent: #0b6e63;
+  --top: #d5d0f6;
+  --bg: #eae5f8;
+  --glow: linear-gradient(var(--top), transparent 150px), radial-gradient(circle at 100% 6%, rgba(255, 143, 163, 0.3), transparent 45%), radial-gradient(circle at 0% 0%, rgba(255, 196, 207, 0.4), transparent 40%), linear-gradient(transparent 50%, #f7f4fc);
+  --card: rgba(255, 255, 255, 0.72);
+  --card-solid: #fefcff;
+  --card-border: rgba(255, 255, 255, 0.6);
+  --btn: rgba(60, 30, 80, 0.08);
+  --seg-on: #ffffff;
+  --inner: #ffffff;
+  --nav: #fefcff;
+  --text: #2c1740;
+  --muted: #5d4670;
+  --line: rgba(44, 23, 64, 0.13);
+  --accent: #96285c;
   --accent-text: #ffffff;
-  --primary: #18202e;
-  --primary-text: #ffffff;
-  --active: #18202e;
-  --active-text: #ffffff;
-  --usual: rgba(123, 92, 255, 0.12);
-  --usual-border: rgba(123, 92, 255, 0.5);
-  --grad: linear-gradient(90deg, #12b892, #7b5cff);
-  --ok: #0f8a6e;
-  --over: #c0392b;
-  --track: rgba(24, 32, 46, 0.08);
-  --gold: #a86f00;
-  --chart-trend: #0f9c7d;
-  --chart-point: #7b5cff;
+  --active: rgba(150, 40, 92, 0.12);
+  --active-text: #8a2354;
+  --usual: rgba(150, 40, 92, 0.08);
+  --usual-border: rgba(150, 40, 92, 0.4);
+  --over: #b3361c;
+  --track: rgba(44, 23, 64, 0.1);
+  --press: rgba(44, 23, 64, 0.08);
+  --gold: #a06400;
+  --chart-trend: #c2416a;
+  --chart-point: #2467bd;
+  --dusk: #e2cfee;
+  --sky: var(--dusk), #f1cfe6 27%, #ffc4cf 80%, #ffcfb0;
+  --sea: #fbc3c0, #e6c9e2 28px, #d9d0f0 90px, rgba(234, 229, 248, 0);
+  --sun: #f2577f;
+  --sun-glow: #ff8fa3;
+  --cloud: #f58fb5;
+  --shine: #ee6f90;
   color-scheme: light;
 }
 :root[data-theme='night'] {
-  --bg: #050912;
-  --glow: radial-gradient(circle at 0% 18%, rgba(43, 255, 207, 0.16), transparent 45%), radial-gradient(circle at 100% 60%, rgba(140, 90, 255, 0.2), transparent 45%);
-  --card: rgba(255, 255, 255, 0.05);
-  --card-solid: #0d1320;
-  --card-border: rgba(122, 247, 225, 0.22);
-  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  --inner: rgba(255, 255, 255, 0.04);
-  --bar: rgba(5, 9, 18, 0.92);
-  --nav: rgba(13, 19, 32, 0.97);
-  --text: #e6fffa;
-  --muted: #93bab3;
-  --line: rgba(255, 255, 255, 0.09);
-  --accent: #7af7e1;
-  --accent-text: #04121a;
-  --primary: #2bffcf;
-  --primary-text: #04121a;
-  --active: rgba(43, 255, 207, 0.14);
-  --active-text: #7af7e1;
-  --usual: rgba(140, 90, 255, 0.16);
-  --usual-border: rgba(160, 120, 255, 0.65);
-  --grad: linear-gradient(90deg, #2bffcf, #8c5aff);
-  --ok: #2bffcf;
-  --over: #ff6b8a;
-  --track: rgba(255, 255, 255, 0.08);
-  --gold: #ffd166;
-  --chart-trend: #2bffcf;
-  --chart-point: #b78cff;
+  --top: #1a1340;
+  --bg: #1b1843;
+  --glow: radial-gradient(circle at 100% 6%, rgba(255, 141, 154, 0.22), transparent 45%), radial-gradient(circle at 0% 0%, rgba(185, 79, 134, 0.22), transparent 40%), linear-gradient(var(--top), transparent 150px), linear-gradient(transparent 50%, #0b0a22);
+  --card: rgba(255, 240, 230, 0.08);
+  --card-solid: #221d4b;
+  --card-border: rgba(255, 235, 220, 0.1);
+  --btn: rgba(255, 235, 220, 0.12);
+  --seg-on: rgba(255, 174, 191, 0.18);
+  --inner: rgba(255, 240, 230, 0.07);
+  --nav: #221d4b;
+  --text: #fbf7f2;
+  --muted: #cfc3e4;
+  --line: rgba(255, 235, 220, 0.14);
+  --accent: #ffaebf;
+  --accent-text: #2a1206;
+  --active: rgba(255, 174, 191, 0.18);
+  --active-text: #ffd3dc;
+  --usual: rgba(255, 180, 130, 0.18);
+  --usual-border: rgba(255, 190, 150, 0.5);
+  --over: #ffa566;
+  --track: rgba(255, 235, 220, 0.14);
+  --press: rgba(255, 235, 220, 0.12);
+  --gold: #ffd9a0;
+  --chart-trend: #ffaebf;
+  --chart-point: #a5ceff;
+  --dusk: #342055;
+  --sky: var(--dusk), #54306f 31%, #ae4a80 84%, #ffa79a;
+  --sea: #d9728f, #7a4480 23px, #3b2c66 80px, rgba(27, 24, 67, 0);
+  --sun: #fff0e2;
+  --sun-glow: #ff8d9a;
+  --cloud: #ff93b4;
+  --shine: #ffb8b4;
   color-scheme: dark;
 }
 
@@ -92,13 +104,15 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); }
 
 .top {
   position: sticky; top: 0; z-index: 2;
-  background: var(--bar);
   padding: 8px 16px;
-  min-height: 52px;
+  min-height: 56px;
   display: flex; align-items: center; justify-content: center;
-  border-bottom: 1px solid var(--line);
 }
 .top h1 { font-size: 1.35rem; }
+/* The headers are solid (nothing shows through) and carry on the page's own glow: the same picture, the
+   size of the screen, seen through a strip at its top. */
+.top, .sheet-head { background: var(--bg); background-image: var(--glow); background-size: 100vw 100vh; background-repeat: no-repeat; }
+.top.dusk { background: linear-gradient(var(--top), var(--dusk)); }
 main {
   max-width: 640px; margin: 0 auto;
   /* Room for the floating tab bar (and the rest timer above it). */
@@ -111,21 +125,23 @@ main {
 .card {
   background: var(--card);
   border: 1px solid var(--card-border);
-  box-shadow: var(--card-shadow);
-  border-radius: 18px;
+  border-radius: 22px;
   padding: 14px 16px;
   margin-bottom: 12px;
 }
 .card > h2 { margin-bottom: 8px; }
 
 .btn {
-  border: 1px solid var(--card-border); background: var(--card);
+  border: 1px solid transparent; background: var(--btn);
   border-radius: 14px; padding: 10px 14px; min-height: 44px;
   cursor: pointer;
 }
 .btn.small { padding: 6px 10px; min-height: 36px; font-size: 0.9rem; }
-.btn.icon { width: 44px; padding: 0; font-size: 1.5rem; line-height: 1; flex: none; }
-.btn.primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); font-weight: 600; }
+.btn.icon { width: 44px; padding: 0; font-size: 1.5rem; line-height: 1; flex: none; border-radius: 50%; color: var(--accent); }
+.top .btn.icon, .sheet-head .btn.icon { color: var(--text); }
+button:active:not(:disabled), .btn.file:active { background-image: linear-gradient(var(--press), var(--press)); }
+.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+.link + .link { margin-left: 16px; }
 .btn.primary:disabled { opacity: 0.5; }
 .btn.danger { color: var(--over); }
 .btn.wide { display: block; width: 100%; margin-top: 12px; }
@@ -142,22 +158,23 @@ textarea { width: 100%; min-height: 110px; resize: vertical; }
 .tabs {
   position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 12px; right: 12px; z-index: 2;
   max-width: 616px; margin: 0 auto; padding: 4px; display: flex; gap: 2px;
-  background: var(--nav); border: 1px solid var(--card-border); border-radius: 24px; box-shadow: var(--card-shadow);
+  background: var(--nav); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 6px 20px rgba(26, 19, 64, 0.16);
 }
 .tabs button {
-  flex: 1 1 auto; min-height: 52px; border: 0; border-radius: 20px; background: none; color: var(--muted); cursor: pointer;
-  font-size: 0.8rem; min-width: 0; padding: 4px 6px; overflow-wrap: break-word; hyphens: auto;
+  flex: 1 1 auto; min-height: 56px; border: 0; border-radius: 20px; background: none; color: var(--muted); cursor: pointer;
+  font-size: min(0.72rem, 3.3vw); line-height: 1.2; min-width: 0; padding: 4px 4px; overflow-wrap: break-word; hyphens: auto;
 }
-.tabs button.active { background: var(--active); color: var(--active-text); font-weight: 600; }
+.tab-icon { display: grid; place-items: center; width: min(48px, 100%); height: 28px; margin: 0 auto 2px; border-radius: 14px; }
+.tabs button.active { color: var(--active-text); font-weight: 600; }
+.tabs button.active .tab-icon { background: var(--active); }
 
 .sheet {
   position: fixed; inset: 0; z-index: 10;
   background: var(--glow), var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch;
 }
 .sheet-head {
-  position: sticky; top: 0; z-index: 1; background: var(--bg);
+  position: sticky; top: 0; z-index: 1;
   display: flex; align-items: center; gap: 12px; padding: 8px 16px;
-  border-bottom: 1px solid var(--line);
 }
 .sheet-head h2 { flex: 1; min-width: 0; }
 .log-form { scroll-margin: 72px 0 96px; } /* clear of the sticky header */
@@ -165,14 +182,14 @@ textarea { width: 100%; min-height: 110px; resize: vertical; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .chip {
-  border: 1px solid var(--card-border); background: var(--card); border-radius: 999px;
+  border: 1px solid transparent; background: var(--btn); border-radius: 999px;
   padding: 6px 12px; min-height: 36px; cursor: pointer;
 }
 .chip.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 /* Choices of one (unit, theme): a segmented control. */
-.chips[role='group'] { gap: 2px; padding: 4px; border-radius: 16px; background: var(--card); border: 1px solid var(--card-border); }
+.chips[role='group'] { gap: 2px; padding: 4px; border-radius: 16px; background: var(--btn); }
 .chips[role='group'] .chip { flex: 1 1 auto; border: 0; border-radius: 12px; background: none; color: var(--muted); }
-.chips[role='group'] .chip.on { background: var(--active); color: var(--active-text); }
+.chips[role='group'] .chip.on { background: var(--seg-on); color: var(--active-text); }
 
 .actions { display: flex; gap: 12px; }
 .actions .btn { flex: 1; }
@@ -266,7 +283,7 @@ table.data th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
 .chip.mu.extra, .chip.mu.under { color: var(--muted); }
 .mu-bars, .mu-hist { list-style: none; margin: 0; padding: 0; }
 .mu-bars li { display: grid; grid-template-columns: 7.5em 1fr 2.5em; align-items: center; gap: 4px 8px; padding: 6px 0; }
-.mu-track { height: 10px; border-radius: 5px; background: var(--active); overflow: hidden; }
+.mu-track { height: 10px; border-radius: 5px; background: var(--track); overflow: hidden; }
 .mu-fill { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
 .mu-num { text-align: right; }
 .mu-sessions { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--muted); }
@@ -322,7 +339,7 @@ table.data th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 3;
   bottom: calc(86px + env(safe-area-inset-bottom));
   display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 16px; border-radius: 999px;
-  background: var(--primary); color: var(--primary-text); box-shadow: var(--card-shadow); font-weight: 600;
+  background: var(--accent); color: var(--accent-text); box-shadow: 0 6px 20px rgba(26, 19, 64, 0.25); font-weight: 600;
 }
 .timer.over { background: var(--gold); color: #1a1200; }
 .timer .left { min-width: 3.2em; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
@@ -331,7 +348,7 @@ table.data th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 20; margin: 0;
   /* Above the rest timer and tab bar: never over the screen's title or the set being logged. */
   bottom: calc(150px + env(safe-area-inset-bottom)); max-width: calc(100% - 32px);
-  padding: 10px 16px; border-radius: 14px; background: var(--primary); color: var(--primary-text); font-weight: 600;
+  padding: 10px 16px; border-radius: 14px; background: var(--accent); color: var(--accent-text); font-weight: 600;
 }
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 16px; }
 .swatch { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
@@ -442,3 +459,19 @@ fieldset.muscle-pick legend { color: var(--muted); padding: 0; margin-bottom: 4p
 
 /* Saved workouts in the picker (M5c). */
 .workout-row .entry-name b { font-weight: 600; }
+
+/* The day log's sky (D1, Sky.tsx): it carries on from the header, and the sea under its horizon fades out
+   behind the first lines. */
+.diary { max-width: none; padding-top: 0; }
+.diary > * { max-width: 608px; margin-inline: auto; }
+.diary > .sky { max-width: none; margin: 0 -16px; }
+.sky { position: relative; padding-top: 8px; background: linear-gradient(var(--sky)) 0 0 / 100% 75% no-repeat; }
+.sky svg { display: block; width: 100%; max-width: 460px; margin: 0 auto; overflow: visible; }
+.sky::after { content: ''; position: absolute; z-index: -1; inset: 75% 0 auto; height: 120px; background: linear-gradient(var(--sea)); }
+.sky .move { transition: transform 500ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .sky .move { transition: none; } }
+.sun { fill: var(--sun); }
+.glow-stop { stop-color: var(--sun-glow); }
+.cloud { fill: var(--cloud); }
+.shine { fill: var(--shine); }
+.horizon { stroke: var(--shine); stroke-width: 1.2; opacity: 0.75; }

@@ -3,6 +3,7 @@ import { t } from './lib/i18n';
 import { dayLabel } from './lib/days';
 import { Log } from './components/Log';
 import { RestTimer } from './components/RestTimer';
+import { TabIcon } from './components/icons';
 import { lazyView } from './lazy';
 import { stack, top, type Screen } from './nav';
 import { date, loadDay, toastAction, toastText, updateReady, view, type View } from './state';
@@ -46,7 +47,7 @@ export function App() {
     <>
       {/* Stays rendered under the full-screen sheet so its scroll position survives. */}
       <div aria-hidden={!!s}>
-        <header class="top">{view.value === 'log' ? <DateNav /> : <h1>{t(view.value)}</h1>}</header>
+        <header class={view.value === 'log' ? 'top dusk' : 'top'}>{view.value === 'log' ? <DateNav /> : <h1>{t(view.value)}</h1>}</header>
         {updateReady.value && (
           <p class="update-bar" role="status">
             <span>{t('updateReady')}</span>
@@ -55,7 +56,7 @@ export function App() {
             </button>
           </p>
         )}
-        <main onTouchStart={view.value === 'log' ? swipeStart : undefined} onTouchEnd={view.value === 'log' ? swipeEnd : undefined}>
+        <main class={view.value === 'log' ? 'diary' : undefined} onTouchStart={view.value === 'log' ? swipeStart : undefined} onTouchEnd={view.value === 'log' ? swipeEnd : undefined}>
           {view.value === 'log' && <Log />}
           {view.value === 'calendar' && <calendarView.Lazy />}
           {view.value === 'routines' && <routinesView.Lazy />}
@@ -65,6 +66,7 @@ export function App() {
         <nav class="tabs">
           {TABS.map((v) => (
             <button key={v} class={view.value === v ? 'active' : ''} onPointerDown={PREFETCH[v]} onClick={() => (view.value = v)}>
+              <TabIcon tab={v} />
               {t(v)}
             </button>
           ))}
