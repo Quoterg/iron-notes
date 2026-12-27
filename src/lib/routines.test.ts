@@ -188,6 +188,11 @@ describe('editPlan', () => {
     expect(editPlan(mixed, 3, {})).toEqual([...mixed, { reps: 6, weight: 85 }]);
     expect(editPlan(mixed, 1, {})).toEqual([mixed[0]]);
   });
+  it('a count passed through on the way loses no set: 3 → 1 → 4 from the plan as opened', () => {
+    const base = [...mixed, { reps: 4, weight: 90 }];
+    expect(editPlan(base, 1, {})).toEqual([base[0]]);
+    expect(editPlan(base, 4, {})).toEqual([...base, base[2]]);
+  });
   it('changes only the edited field; emptied means open', () => {
     expect(editPlan(mixed, 2, { reps: 5 })).toEqual([{ reps: 5, weight: 80 }, { reps: 5, weight: 85 }]);
     expect(editPlan(mixed, 2, { weight: undefined })).toEqual([{ reps: 8 }, { reps: 6 }]);

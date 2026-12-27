@@ -77,6 +77,15 @@ class LogFlowTest {
         assertEquals(listOf(a.copy(weight = null)), editPlan(listOf(a, b), 1, setOf(Field.WEIGHT), none))
     }
 
+    @Test fun anUntouchedFormIsRecognised() {
+        val st = defaultSettings()
+        val s = set("a", 100.0)
+        val f = Form().also { it.load(s, st, false) }
+        assertTrue(f.showsOnly(s, st))
+        f.reps = "4"
+        assertFalse(f.showsOnly(s, st))
+    }
+
     @Test fun theBestSetOnAnAssistanceMachineHasTheLeastHelp() {
         val sets = listOf(set("a", 20.0, 8.0), set("b", 30.0), set("c", 20.0, 10.0))
         assertEquals("b", bestSet(sets, LoadType.TOTAL)?.id)

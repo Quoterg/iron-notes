@@ -137,17 +137,21 @@ function PlanEditor({ ex, sets, onChange, onRemove }: { ex: Exercise; sets: Plan
 
   /** Only what was edited changes: sets planned with different values keep them. */
   const edited = useRef(new Set<keyof PlannedSet>());
+  const base = useRef<readonly PlannedSet[]>(sets.length ? sets : [{}]);
   const touch = (k: keyof PlannedSet) => edited.current.add(k);
 
   function apply(e: Event) {
     e.preventDefault();
-    const n = Math.min(20, Math.max(1, Math.round(parse(count) ?? 1)));
+    // An empty count is one being typed: the number of sets stays until there is a new one.
+    const n = Math.min(20, Math.max(1, Math.round(parse(count) ?? sets.length)));
     const one: PlannedSet = {};
     if (f.includes('reps') && parse(reps) != null) one.reps = Math.round(parse(reps)!);
     if (f.includes('weight') && parse(w) != null) one.weight = wFromUser(parse(w)!, st.unit);
     if (f.includes('distance') && parse(dist) != null) one.distance = dFromUser(parse(dist)!, st.dist);
     if (f.includes('time') && parse(min) != null) one.time = Math.round(parse(min)! * 60);
-    onChange(editPlan(sets, n, Object.fromEntries([...edited.current].map((k) => [k, one[k]])) as PlannedSet));
+    // From the sets as they were when the editor opened: a count passed through on the way (3, 1, 4) loses none.
+    base.current = editPlan(base.current, base.current.length, Object.fromEntries([...edited.current].map((k) => [k, one[k]])) as PlannedSet);
+    onChange(editPlan(base.current, n, {}));
     edited.current.clear();
   }
 

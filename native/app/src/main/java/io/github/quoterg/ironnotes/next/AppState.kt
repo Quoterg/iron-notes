@@ -117,14 +117,19 @@ class AppState(context: Context, val scope: CoroutineScope) {
     var todaySeen by mutableStateOf(today()); private set
     private var leftAt = 0L
 
+    /** Whether the app is on screen (between onStart and onStop). */
+    var onScreen = true; private set
+
     /** The app goes to the background. */
     fun left(now: Long = System.currentTimeMillis()) {
+        onScreen = false
         leftAt = now
         todaySeen = today()
     }
 
     /** The app comes back: on a new day it shows today, not the day (or the exercise) left open yesterday. */
     fun returned(now: Long = System.currentTimeMillis()) {
+        onScreen = true
         val t = today()
         if (leftAt > 0 && startsNewDay(todaySeen, t, now - leftAt)) {
             if (stack.any { it.isDated() }) stack.clear()

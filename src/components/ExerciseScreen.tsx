@@ -310,6 +310,13 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
     setShowComment(!!aside?.comment);
   }
 
+  /** Undo of Clear and of a copied set. A logged set opened meanwhile keeps its own values: these are the next set's. */
+  function putBack(before: Form) {
+    if (selNow.current) return setAside(before);
+    setForm(before);
+    setShowComment(!!before.comment);
+  }
+
   /** Rest starts after a set done now, not when an earlier workout is filled in afterwards. */
   const rest = () => {
     if (st.autoTimer && restsAfter(date)) startTimer(restFor(ex, catById.value.get(ex!.categoryId), st.rest), st.timerSound, !!st.restNotify);
@@ -363,6 +370,17 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
     setShowComment(false);
   }
 
+  /** Ticking off a planned set is doing it: rest starts as after Save, in a superset after the round's last one. */
+  function ticked(s: WorkoutSet) {
+    const step = nextInGroup(members, id);
+    if (!step || step.endOfRound) rest();
+    // And an untouched form moves on to the next planned set, or Save would log this one's numbers again.
+    const seed = toForm(s, st);
+    const untouched = !form.comment && !form.after && (['weight', 'reps', 'distance', 'min', 'sec'] as const).every((k) => form[k] === seed[k]);
+    const plan = !selected && s.id === planned?.id && untouched ? nextPlanned(s, today) : undefined;
+    if (plan) setForm((f) => ({ ...fillEmpty(toForm(plan, st), f, ['weight', 'reps', 'distance', 'min', 'sec']), rir: lyle ? '' : f.rir }));
+  }
+
   async function clearOrDelete() {
     if (selected) {
       const gone = selected;
@@ -378,12 +396,7 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
       if (Object.values(before).some(Boolean))
         toast(t('cleared'), {
           label: t('undo'),
-          run: () => {
-            // A logged set opened meanwhile keeps its own values: these are the next set's.
-            if (selNow.current) return setAside(before);
-            setForm(before);
-            setShowComment(!!before.comment);
-          },
+          run: () => putBack(before),
         });
     }
   }
@@ -668,8 +681,7 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
                             // Shown at once: the box mustn't snap back while the write is in flight (slow phones).
                             setAll((a) => a && a.map((x) => (x.id === s.id ? next : x)));
                             void saveSet(next);
-                            // Ticking off a planned set is doing it: rest starts, as after Save.
-                            if (next.done && s.planned) rest();
+                            if (next.done && s.planned) ticked(s);
                           }}
                         />
                       )}
@@ -708,11 +720,13 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
                           // Copies the set into the form to log it again; what was typed comes back with Undo.
                           // As a seed (`own` false): a warm-up copies as a working set, and Lyle mode never
                           // prefills RIR.
-                          const before = form;
+                          const before = aside ?? form;
                           setSel(null);
+                          setAside(null);
                           const seeded = toForm(s, st);
-                          setForm((f) => ({ ...seeded, rir: lyle ? '' : seeded.rir, comment: f.comment }));
-                          toast(t('setCopied'), { label: t('undo'), run: () => setForm(before) });
+                          setForm({ ...seeded, rir: lyle ? '' : seeded.rir, comment: before.comment });
+                          setShowComment(!!before.comment);
+                          toast(t('setCopied'), { label: t('undo'), run: () => putBack(before) });
                         }}
                       >
                         <span>

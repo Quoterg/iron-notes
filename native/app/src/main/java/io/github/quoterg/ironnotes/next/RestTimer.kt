@@ -302,7 +302,7 @@ fun RestTimerBar(state: AppState, timer: RestTimer, modifier: Modifier = Modifie
         while (true) {
             val r = endsAt - SystemClock.elapsedRealtime()
             left = secondsLeft(endsAt)
-            if (running && left <= 0) { running = false; timer.signalEnd() }
+            if (running && left <= 0) { running = false; if (state.onScreen) timer.signalEnd() }
             if (left <= -5) { timer.dismissBar(); break }
             // Sleep until the displayed second changes.
             delay(maxOf(20L, r - (left - 1) * 1000L + 1))

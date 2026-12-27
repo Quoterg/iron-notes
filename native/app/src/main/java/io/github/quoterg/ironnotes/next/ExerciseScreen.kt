@@ -116,6 +116,12 @@ internal class Form {
         comment = v.getOrElse(8) { "" }
     }
 
+    /** Whether the form still holds just what `s` filled in: nothing typed over it. */
+    fun showsOnly(s: WorkoutSet, st: Settings): Boolean {
+        val seed = Form().also { it.load(s, st, false) }
+        return comment.isEmpty() && after.isEmpty() && snapshot().take(5) == seed.snapshot().take(5)
+    }
+
     /** After a routine's planned set: the next one's numbers (what its plan leaves open stays as typed). */
     fun loadPlanned(s: WorkoutSet, st: Settings) {
         val before = snapshot()
@@ -337,6 +343,15 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
         showComment = form.comment.isNotEmpty()
     }
 
+    /** Undo of Clear and of a copied set. A logged set opened meanwhile keeps its own values: these are the next set's. */
+    fun putBack(before: ArrayList<String>) {
+        if (sel != null) aside = before
+        else {
+            form.restore(before)
+            showComment = form.comment.isNotEmpty()
+        }
+    }
+
     /** Rest starts after a set done now, not when an earlier workout is filled in afterwards. */
     fun rest() {
         if (st.autoTimer && restsAfter(date)) timer.start(restFor(ex, cat, st), state)
@@ -410,14 +425,24 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
 
     /** The set's "done" box: shown at once, then written (a tick clears `planned`, and stamps the time). */
     fun tick(s: WorkoutSet, checked: Boolean) {
+        val first = log?.sets?.firstOrNull { it.planned == true }?.id == s.id
         val next = s.copy(
             done = checked, planned = if (checked) null else s.planned,
             at = stampAt(s.at, s.done == true, checked, System.currentTimeMillis().toDouble()),
         )
         log = log?.let { l -> l.copy(sets = l.sets.map { if (it.id == s.id) next else it }) }
-        state.run({ it.putSet(next) }, { reload() }) { reload { afterWrite() } }
-        // Ticking off a planned set is doing it: rest starts, as after Save.
-        if (checked && s.planned == true) rest()
+        // Ticking off a planned set is doing it: rest starts as after Save, in a superset after the round's last one.
+        val did = checked && s.planned == true
+        // And an untouched form moves on to the next planned set, or Save would log this one's numbers again.
+        if (did && selected == null && first && form.showsOnly(s, st)) {
+            log?.sets?.let { nextPlanned(s, it) }?.let { form.loadPlanned(it, st); if (lyle) form.rir = "" }
+        }
+        val inSuperset = (superset?.members?.size ?: 0) > 1
+        if (did && !inSuperset) rest()
+        state.run({ c -> c.putSet(next); if (did && inSuperset) c.nextInSuperset(id, date) else null }, { reload() }) { step ->
+            if (did && inSuperset && (step == null || step.endOfRound)) rest()
+            reload { afterWrite() }
+        }
     }
 
     fun clearOrDelete() {
@@ -426,14 +451,7 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
             val before = form.snapshot()
             form.clear()
             showComment = false
-            if (before.any { it.isNotEmpty() && it != "false" }) state.showToast(state.t("cleared"), state.t("undo")) {
-                // A logged set opened meanwhile keeps its own values: these are the next set's.
-                if (sel != null) aside = before
-                else {
-                    form.restore(before)
-                    showComment = form.comment.isNotEmpty()
-                }
-            }
+            if (before.any { it.isNotEmpty() && it != "false" }) state.showToast(state.t("cleared"), state.t("undo")) { putBack(before) }
             return
         }
         val gone = selected
@@ -606,7 +624,9 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
                                 aside = null
                                 form.load(s, state.settings, false)
                                 if (lyle) form.rir = ""
-                                state.showToast(state.t("setCopied"), state.t("undo")) { form.restore(before) }
+                                form.comment = before[8] // the next set's, not an edited set's
+                                showComment = form.comment.isNotEmpty()
+                                state.showToast(state.t("setCopied"), state.t("undo")) { putBack(before) }
                             }
                         }
                     }

@@ -245,11 +245,13 @@ private fun PlanEditor(state: AppState, ex: Exercise, sets: List<PlannedSet>, on
     var rev by remember { mutableStateOf(0) }
     var pending by remember { mutableStateOf(false) }
     val edited = remember { mutableSetOf<Field>() }
+    var base by remember { mutableStateOf(sets.ifEmpty { listOf(PlannedSet(null, null, null, null)) }) }
     fun touch(k: Field?) { rev++; pending = true; if (k != null) edited += k }
 
     val commit by rememberUpdatedState {
         pending = false
-        val n = Math.min(20, Math.max(1, Math.round(parseNum(count) ?: 1.0).toInt()))
+        // An empty count is one being typed: the number of sets stays until there is a new one.
+        val n = parseNum(count)?.let { Math.min(20, Math.max(1, Math.round(it).toInt())) }
         val one = PlannedSet(
             weight = if (Field.WEIGHT in f) parseNum(w)?.let { wFromUser(it, st.unit) } else null,
             reps = if (Field.REPS in f) parseNum(reps)?.let { Math.round(it).toDouble() } else null,
@@ -258,7 +260,10 @@ private fun PlanEditor(state: AppState, ex: Exercise, sets: List<PlannedSet>, on
         )
         val fields = edited.toSet()
         edited.clear()
-        onChange { editPlan(it, n, fields, one) }
+        // From the sets as they were when the editor opened: a count passed through on the way (3, 1, 12) loses none.
+        base = editPlan(base, base.size, fields, one)
+        val from = base
+        onChange { editPlan(from, n ?: it.size, emptySet(), one) }
     }
     LaunchedEffect(rev) {
         if (rev > 0) {
