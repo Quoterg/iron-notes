@@ -543,7 +543,7 @@ const strings: Record<Key, string> = {
   explainEff: 'Hur mycket ett set gör för tillväxten, räknat så att ett hårt set är 5. Alla set med minst 5 reps till failure räknas som 5, tunga som lätta: studier visar att de bygger ungefär lika mycket muskler. Varje rep du sparar i reserv drar av ungefär 6 %, så 2 i reserv är 4,4 och 4 i reserv 3,8. Reps efter failure räknas till hälften. Uppvärmning räknas 0; muskler som hjälper till (sekundära) får hälften. ≈ betyder uppskattat från ditt bästa lyft under de sex veckorna innan, när ingen ansträngning (RIR) loggades. Det är en vägledning, inte en mätning: alla svarar olika.',
   explainRecord: 'Inget annat set i övningen har varit minst lika tungt med minst lika många reps (Rekord visar bästa vikt per antal reps). När ett senare set slår det flyttar pokalen dit. Ditt första set i en övning har inget att slå, så det får ingen.',
   explainE1rm: 'Det mesta du skulle orka lyfta en gång, räknat från ett set med flera reps (formeln väljs i Inställningar). Gör att set med olika antal reps går att jämföra; säkrast upp till ungefär 10 reps.',
-  explainRir: 'Hur många reps till du hade klarat med bra teknik: 0 = failure, 1 = en till gick. Det avgör hur många av repsen som räknas som effektiva, och när vikten ökar.',
+  explainRir: 'Hur många reps till du hade klarat med bra teknik: 0 = failure, 1 = en till gick. Det avgör hur mycket setet räknas (effektiva reps), och när vikten ökar.',
   setupTitle: 'Innan du börjar',
   setupHint: 'Det här kan du ändra senare i Inställningar.',
   pickerHint: 'Skriv ett namn ovan, eller välj en muskelgrupp nedan.',

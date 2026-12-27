@@ -4,6 +4,7 @@ import { plateConfig, platesPerSide, roundsToPlates, snapperFor } from '../lib/t
 import { loadOf, needsBodyWeight, usesBodyWeight, withRealLoad } from '../lib/load';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fillEmpty, fmtTime, isoDate, oneRM, parseIso, previousWorkout, recordIds, round, uid } from '../lib/calc';
+import { effectiveOf } from '../effort';
 import { bestAround, MAX_RIR, setEffective } from '../lib/effective';
 import { DORIAN_TOP, dorianTargets, tooSoon, warmups, type Target } from '../lib/targets';
 import { inLight, lightTargets, nextProgramDay, progressing } from '../lib/cycle';
@@ -253,9 +254,10 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
     from.setDate(from.getDate() - 4);
     const to = parseIso(date);
     to.setDate(to.getDate() - 1);
-    void setsBetween(isoDate(from), isoDate(to)).then(
-      (sets) => live && setSoon(tooSoon(date, ex.muscles, sets, (x) => exById.value.get(x)?.muscles, (s) => setEffective(s, 0, st.formula).n)),
-    );
+    void setsBetween(isoDate(from), isoDate(to)).then(async (sets) => {
+      const eff = await effectiveOf(sets);
+      if (live) setSoon(tooSoon(date, ex.muscles, sets, (x) => exById.value.get(x)?.muscles, (s) => eff(s).n));
+    });
     return () => {
       live = false;
     };

@@ -676,12 +676,13 @@ impl IronCore {
 
         // Muscles trained in a main session less than ~5 days ago (Dorian HIT).
         let too_soon = if dorian && !primary.is_empty() {
+            let eff = self.effective_of(s, &near)?;
             targets::too_soon(
                 date,
                 ex.muscles.as_ref(),
                 &near,
                 |id| muscles_of.get(id).map(|m| (*m).clone()),
-                |x| crate::effective::set_effective(x, 0.0, st.formula).n,
+                |x| eff.get(&x.id).map_or(0.0, |e| e.n),
                 targets::DORIAN_REST_DAYS,
                 targets::DORIAN_GOAL,
             )
@@ -2133,6 +2134,17 @@ mod tests {
         assert!(core.settings().unwrap().program.is_some());
         core.delete_routine("mine".into()).unwrap();
         assert!(core.settings().unwrap().program.is_none());
+    }
+
+    #[test]
+    fn light_sets_without_effort_are_no_main_session() {
+        let core = IronCore::in_memory().unwrap();
+        mode(&core, |st| st.mode = TrainingMode::Dorian);
+        let bench = exercise(&core, "Flat Barbell Bench Press");
+        core.put_sets(vec![logged(&bench, "2026-11-01", 150.0, 8.0), logged(&bench, "2026-11-10", 50.0, 8.0), logged(&bench, "2026-11-10", 50.0, 8.0)]).unwrap();
+        assert!(guide(&core, &bench, "2026-11-12").too_soon.is_empty());
+        core.put_sets(vec![logged(&bench, "2026-11-10", 145.0, 8.0), logged(&bench, "2026-11-10", 145.0, 8.0)]).unwrap();
+        assert!(!guide(&core, &bench, "2026-11-12").too_soon.is_empty());
     }
 
     #[test]
