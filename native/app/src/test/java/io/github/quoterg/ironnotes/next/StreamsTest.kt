@@ -25,4 +25,12 @@ class StreamsTest {
         assertNull(readTextCapped(endless, 1_000_000))
         assert(served < 1_000_000 + 128 * 1024) { "read $served bytes" }
     }
+
+    @Test fun runningOutOfMemoryIsTooBigNotACrash() {
+        val starved = object : InputStream() {
+            override fun read(): Int = throw OutOfMemoryError()
+            override fun read(b: ByteArray, off: Int, len: Int): Int = throw OutOfMemoryError()
+        }
+        assertNull(readTextCapped(starved, 100))
+    }
 }
