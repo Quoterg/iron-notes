@@ -1,3 +1,4 @@
+import { heaviestSet } from './load';
 import { describe, expect, it } from 'vitest';
 import { oneRM, recordIds } from './calc';
 import { bodyWeightAt, realLoad, volumeWeight, withRealLoad } from './load';
@@ -76,4 +77,12 @@ describe('starter load types', () => {
     expect(by('Flat Barbell Bench Press')).toBeUndefined();
     expect(withDefaultLoads([{ ...by('Dips')!, load: 'total' }])).toEqual([]); // the user's choice stays
   });
+});
+
+it('the heaviest set: most weight, then reps; least help on an assistance machine', () => {
+  const s = (id: string, weight: number, reps: number) => ({ id, date: '2026-01-01', exerciseId: 'e', order: 1, weight, reps });
+  const sets = [s('a', 20, 8), s('b', 30, 5), s('c', 20, 10)];
+  expect(heaviestSet(sets, 'total')?.id).toBe('b');
+  expect(heaviestSet(sets, 'assisted')?.id).toBe('c');
+  expect(heaviestSet([], 'total')).toBeUndefined();
 });

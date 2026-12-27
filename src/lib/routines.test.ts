@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { recordIds } from './calc';
 import { DEFAULT_SETTINGS, type Exercise, type RoutineDay, type WorkoutSet } from './model';
-import { defaultPlan, isDone, planSummary, plannedSets, workoutFromDay } from './routines';
+import { defaultPlan, editPlan, isDone, nextPlanned, planSummary, plannedSets, workoutFromDay } from './routines';
 import { progressedSets } from './targets';
 import './strings-later'; // as every later screen does: plan summaries use its strings
 
@@ -181,3 +181,26 @@ describe('Dorian HIT routine days', () => {
   });
 });
 
+
+describe('editPlan', () => {
+  const mixed = [{ reps: 8, weight: 80 }, { reps: 6, weight: 85 }];
+  it('keeps each set its own values when only the count changes; an added set copies the last', () => {
+    expect(editPlan(mixed, 3, {})).toEqual([...mixed, { reps: 6, weight: 85 }]);
+    expect(editPlan(mixed, 1, {})).toEqual([mixed[0]]);
+  });
+  it('changes only the edited field; emptied means open', () => {
+    expect(editPlan(mixed, 2, { reps: 5 })).toEqual([{ reps: 5, weight: 80 }, { reps: 5, weight: 85 }]);
+    expect(editPlan(mixed, 2, { weight: undefined })).toEqual([{ reps: 8 }, { reps: 6 }]);
+    expect(editPlan([], 1, {})).toEqual([{}]);
+  });
+});
+
+describe('nextPlanned', () => {
+  const p = (id: string, weight: number, extra: Partial<WorkoutSet> = {}): WorkoutSet => ({ id, date: '2026-01-08', exerciseId: 'b', order: 1, weight, reps: 5, planned: true, ...extra });
+  it('is the next planned set only when it is planned differently', () => {
+    expect(nextPlanned(p('a', 100), [p('a', 100), p('b', 80)])?.id).toBe('b');
+    expect(nextPlanned(p('a', 100), [p('a', 100), p('b', 100)])).toBeUndefined();
+    expect(nextPlanned(p('a', 100, { warmup: true }), [p('b', 100)])?.id).toBe('b');
+    expect(nextPlanned(p('a', 100), [p('a', 100), p('b', 80, { planned: undefined })])).toBeUndefined();
+  });
+});

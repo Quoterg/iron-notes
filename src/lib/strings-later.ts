@@ -13,6 +13,7 @@ export const later = {
   save: 'Save',
   update: 'Update',
   clear: 'Clear',
+  cleared: 'Cleared',
   delete: 'Delete',
   cancel: 'Cancel',
   setDone: 'Set done',

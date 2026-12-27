@@ -2,6 +2,7 @@
 // time, so it stays right when the phone throttles the page in the background.
 import { t } from './i18n';
 import { signal } from '@preact/signals';
+import { addDays, isoDate } from './calc';
 
 /** End time (ms), or 0 when no timer runs. */
 export const timerEnd = signal(0);
@@ -89,4 +90,13 @@ function alert() {
   } catch {
     // No sound; the vibration and the bar still tell.
   }
+}
+
+/**
+ * Whether a set logged for `date` was just done, so rest starts: today's, or yesterday's in a workout that runs
+ * past midnight. Not when an earlier day's workout is filled in afterwards.
+ */
+export function restsAfter(date: string, now = new Date()): boolean {
+  const today = isoDate(now);
+  return date === today || (now.getHours() < 4 && date === addDays(today, -1));
 }

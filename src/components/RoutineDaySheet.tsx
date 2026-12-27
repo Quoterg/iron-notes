@@ -1,10 +1,10 @@
 // One routine day: its exercises with planned sets (count, reps, weight/distance/time for all sets),
 // reorder/remove them, add exercises, rename or delete the day, log it into the shown date.
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { logDayLabel } from '../lib/days';
 import { exName, t } from '../lib/i18n';
 import { fieldsOf, type Exercise, type PlannedSet, type Routine, type RoutineDay, type RoutineItem } from '../lib/model';
-import { planSummary } from '../lib/routines';
+import { editPlan, planSummary } from '../lib/routines';
 import { dFromUser, dToUser, num, wFromUser, wToUser } from '../lib/units';
 import { open, stack } from '../nav';
 import { catById, date, exById, routines, settings, toast, view } from '../state';
@@ -22,6 +22,7 @@ export default function RoutineDaySheet({ routineId, dayId }: { routineId: strin
   const day = r?.days.find((d) => d.id === dayId);
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState(day?.name ?? '');
+  const logging = useRef(false);
   if (!r || !day) return <Sheet title={t('routines')}>{null}</Sheet>;
   const st = settings.value;
 
@@ -35,6 +36,8 @@ export default function RoutineDaySheet({ routineId, dayId }: { routineId: strin
   }
 
   async function log() {
+    if (logging.current) return; // a double tap logs it once
+    logging.current = true;
     await logRoutineDay(day!, date.value);
     view.value = 'log';
     toast(t('routineLogged'));
@@ -132,6 +135,10 @@ function PlanEditor({ ex, sets, onChange, onRemove }: { ex: Exercise; sets: Plan
   const [dist, setDist] = useState(p.distance != null ? num(dToUser(p.distance, st.dist), 3) : '');
   const [min, setMin] = useState(p.time != null ? num(p.time / 60, 2) : '');
 
+  /** Only what was edited changes: sets planned with different values keep them. */
+  const edited = useRef(new Set<keyof PlannedSet>());
+  const touch = (k: keyof PlannedSet) => edited.current.add(k);
+
   function apply(e: Event) {
     e.preventDefault();
     const n = Math.min(20, Math.max(1, Math.round(parse(count) ?? 1)));
@@ -140,7 +147,8 @@ function PlanEditor({ ex, sets, onChange, onRemove }: { ex: Exercise; sets: Plan
     if (f.includes('weight') && parse(w) != null) one.weight = wFromUser(parse(w)!, st.unit);
     if (f.includes('distance') && parse(dist) != null) one.distance = dFromUser(parse(dist)!, st.dist);
     if (f.includes('time') && parse(min) != null) one.time = Math.round(parse(min)! * 60);
-    onChange(Array.from({ length: n }, () => ({ ...one })));
+    onChange(editPlan(sets, n, Object.fromEntries([...edited.current].map((k) => [k, one[k]])) as PlannedSet));
+    edited.current.clear();
   }
 
   return (
@@ -152,25 +160,25 @@ function PlanEditor({ ex, sets, onChange, onRemove }: { ex: Exercise; sets: Plan
       {f.includes('reps') && (
         <label>
           {t('repsPlan')}
-          <input type="text" inputMode="numeric" value={reps} onInput={(e) => setReps(e.currentTarget.value)} />
+          <input type="text" inputMode="numeric" value={reps} onInput={(e) => (touch('reps'), setReps(e.currentTarget.value))} />
         </label>
       )}
       {f.includes('weight') && (
         <label>
           {t('weightPlan', { unit: st.unit })}
-          <input type="text" inputMode="decimal" value={w} onInput={(e) => setW(e.currentTarget.value)} />
+          <input type="text" inputMode="decimal" value={w} onInput={(e) => (touch('weight'), setW(e.currentTarget.value))} />
         </label>
       )}
       {f.includes('distance') && (
         <label>
           {t('distancePlan', { unit: st.dist })}
-          <input type="text" inputMode="decimal" value={dist} onInput={(e) => setDist(e.currentTarget.value)} />
+          <input type="text" inputMode="decimal" value={dist} onInput={(e) => (touch('distance'), setDist(e.currentTarget.value))} />
         </label>
       )}
       {f.includes('time') && (
         <label>
           {t('timePlan')}
-          <input type="text" inputMode="decimal" value={min} onInput={(e) => setMin(e.currentTarget.value)} />
+          <input type="text" inputMode="decimal" value={min} onInput={(e) => (touch('time'), setMin(e.currentTarget.value))} />
         </label>
       )}
       <button type="button" class="btn danger small" onClick={onRemove}>
