@@ -572,10 +572,11 @@ impl IronCore {
             // Only Dorian HIT uses the last days' sets (too soon) and the program's routine (swap day).
             let dorian = st.mode == crate::model::TrainingMode::Dorian;
             let near = if dorian { s.sets_between(&calc::add_days(date.to_string(), -4), &calc::add_days(date.to_string(), -1))? } else { vec![] };
+            let near_eff = if near.is_empty() { HashMap::new() } else { self.effective_of(s, &near)? };
             let routines = if dorian && st.program.is_some() { s.routines()? } else { vec![] };
-            Ok(Some((st, ex, history, real, on_date, near, routines, s.exercises()?)))
+            Ok(Some((st, ex, history, real, on_date, near, near_eff, routines, s.exercises()?)))
         })?;
-        let Some((st, ex, history, real, on_date, near, routines, exercises)) = data else {
+        let Some((st, ex, history, real, on_date, near, near_eff, routines, exercises)) = data else {
             return Ok(ExerciseGuide {
                 dorian_targets: vec![],
                 lyle_target: None,
@@ -676,13 +677,12 @@ impl IronCore {
 
         // Muscles trained in a main session less than ~5 days ago (Dorian HIT).
         let too_soon = if dorian && !primary.is_empty() {
-            let eff = self.effective_of(s, &near)?;
             targets::too_soon(
                 date,
                 ex.muscles.as_ref(),
                 &near,
                 |id| muscles_of.get(id).map(|m| (*m).clone()),
-                |x| eff.get(&x.id).map_or(0.0, |e| e.n),
+                |x| near_eff.get(&x.id).map_or(0.0, |e| e.n),
                 targets::DORIAN_REST_DAYS,
                 targets::DORIAN_GOAL,
             )
