@@ -137,8 +137,9 @@ class AppState(context: Context, val scope: CoroutineScope) {
     fun save(out: android.os.Bundle) {
         out.putString("tab", tab.name)
         out.putString("date", date)
-        out.putString("today", todaySeen)
-        out.putLong("leftAt", if (leftAt > 0) leftAt else System.currentTimeMillis())
+        // Saved while leaving, before onStop on older Androids: the time is now, not the last time it was left.
+        out.putString("today", today())
+        out.putLong("leftAt", System.currentTimeMillis())
         out.putSerializable("stack", ArrayList(stack))
     }
 

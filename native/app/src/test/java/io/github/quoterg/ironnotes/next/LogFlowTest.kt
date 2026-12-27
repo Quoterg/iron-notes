@@ -43,8 +43,8 @@ class LogFlowTest {
         assertEquals(screens[0], back[0])
         assertEquals(screens[1], back[1])
         assertEquals(screens[3], back[3])
-        // Compared by identity in `when`: an object screen must still be found.
-        assertTrue(back[2] is Screen.Muscles)
+        // An object screen too: `when` and the double-tap guard compare it.
+        assertEquals(Screen.Muscles, back[2])
     }
 
     @Test fun theFormComesBackAsTyped() {

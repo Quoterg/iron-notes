@@ -115,6 +115,8 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
   const [aside, setAside] = useState<Form | null>(null);
   const [showComment, setShowComment] = useState(false);
   const busy = useRef(false);
+  const selNow = useRef(sel);
+  selNow.current = sel;
   const formEl = useRef<HTMLFormElement>(null);
   // A set tapped further down opens in the form: scrolled to, or nothing seemed to happen.
   useEffect(() => {
@@ -377,6 +379,8 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
         toast(t('cleared'), {
           label: t('undo'),
           run: () => {
+            // A logged set opened meanwhile keeps its own values: these are the next set's.
+            if (selNow.current) return setAside(before);
             setForm(before);
             setShowComment(!!before.comment);
           },

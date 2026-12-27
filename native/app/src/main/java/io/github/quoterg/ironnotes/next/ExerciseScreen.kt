@@ -427,8 +427,12 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
             form.clear()
             showComment = false
             if (before.any { it.isNotEmpty() && it != "false" }) state.showToast(state.t("cleared"), state.t("undo")) {
-                form.restore(before)
-                showComment = form.comment.isNotEmpty()
+                // A logged set opened meanwhile keeps its own values: these are the next set's.
+                if (sel != null) aside = before
+                else {
+                    form.restore(before)
+                    showComment = form.comment.isNotEmpty()
+                }
             }
             return
         }

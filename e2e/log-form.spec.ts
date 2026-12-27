@@ -35,7 +35,11 @@ test('editing a logged set leaves the next set as it was typed; Clear can be und
 
   await sheet.getByRole('button', { name: 'Clear' }).click();
   await expect(weight).toHaveValue('');
+  // Undo with a logged set open: that set keeps its values, the next set gets the cleared ones back.
+  await sheet.locator('.sets .set-row').click();
   await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(weight).toHaveValue('40');
+  await sheet.locator('.sets .set-row').click();
   await expect(weight).toHaveValue('80');
   await sheet.getByRole('button', { name: 'Save' }).click();
   await expect(sheet.locator('.sets li')).toHaveCount(2);
