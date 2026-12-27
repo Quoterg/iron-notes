@@ -2,10 +2,9 @@
 
 ## Next up
 
-- **S1 bugs** (Phase 7, owner feedback 2026-12-27) + **release 2.2.0** (stable versionCode 102, notes in
-  docs/RELEASE-NOTES.md): in review. After the merge the owner builds and signs (docs/NATIVE.md "Release", step 2).
+- **E1 effective reps** (Phase 8, owner 2026-12-27): in review. Next: **D1 the Rosa molnen theme** (stacked).
 - 2.1.0 is installed on the owner's phone and published (v2.1.0).
-- **S2 the three left over** (stacked on S1): in review; belongs in the same 2.2.0 release.
+- S1 and S2 (bugs) are merged (#68, #69); not known to be built yet.
 - **Phase 5 — quality of life**: all merged (#59–#65).
 - To check on a real phone: automatic backup to a Drive / subfolder (the emulator's picker only allowed the
   storage root), and the onStop timing.
@@ -37,6 +36,15 @@
   AVD `in24` = Android 7.0 x86_64), Rust in ~/.cargo with cargo-ndk 4.1.2.
 - Perf note: initial JS 20.6 KB; `db.ts` helpers used only by lazy screens could move to a lazy module.
 - Local folder is still `~/Projects/train-log`; rename to `~/Projects/iron-notes` later.
+
+## 2026-12-27 — E1: effective reps from the studies
+
+- A hard set is 5 whatever its weight (was 8 for 8 reps, 5 for 12); each rep in reserve takes off 6 % (was a cliff:
+  5 RIR = 0); reps after failure count half. Reasons and sources: docs/TRAINING-MODES.md "Effective reps per set".
+- Bug behind it: sets without RIR were compared with the best lift of all time, so getting stronger turned old
+  sets into 0. Now the best of the six weeks up to the set.
+- HIT's goal is 15 (was 20): the same three hard sets on the new scale. Volume keeps 20–40. Status compares the
+  whole numbers shown. Everything is counted when shown, so history follows without a migration.
 
 ## 2026-12-27 — S2 The three left over from S1
 

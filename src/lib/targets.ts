@@ -9,7 +9,7 @@ export const DORIAN_TOP = 12;
 /** Days a muscle should rest between main sessions in Dorian HIT before a "too soon" hint. */
 export const DORIAN_REST_DAYS = 5;
 /** Dorian's working-set goal per muscle (a main session reaches half). */
-export const DORIAN_GOAL = 20;
+export const DORIAN_GOAL = 15;
 
 export interface Target {
   /** Weight in kg (unchanged, or one step up). */

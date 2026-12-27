@@ -248,8 +248,8 @@ impl IronCore {
     }
 
     /// effort.ts `effectiveOf`: effective reps of these sets, as every screen that sums them counts them —
-    /// sets logged without effort are estimated from their exercise's best e1RM over its whole history
-    /// (real load), and body-weight sets count the body weight of their day. Keyed by set id.
+    /// sets logged without effort are estimated from their exercise's best e1RM of the weeks
+    /// before them (`best_around`, real load), and body-weight sets count the body weight of their day. Keyed by set id.
     pub(crate) fn effective_of(&self, s: &Store, sets: &[WorkoutSet]) -> Result<HashMap<String, crate::effective::SetEffective>, StoreError> {
         let exercises: HashMap<String, Exercise> = s.exercises()?.into_iter().map(|e| (e.id.clone(), e)).collect();
         self.effective_of_with(s, sets, &|id| exercises.get(id), s.settings()?.formula, None)
@@ -267,21 +267,21 @@ impl IronCore {
     ) -> Result<HashMap<String, crate::effective::SetEffective>, StoreError> {
         let uses_bw = |id: &str| load::uses_body_weight(load::load_of(exercise(id)));
         // Only exercises with sets that need an estimate read their history.
-        let mut best: HashMap<&str, f64> = HashMap::new();
+        let mut history: HashMap<&str, Vec<(String, f64)>> = HashMap::new();
         for x in sets.iter().filter(|x| !x.is_planned()) {
             let needs = x.rir.is_none() && !x.is_warmup() && (x.weight.map_or(false, |w| w > 0.0) || uses_bw(&x.exercise_id)) && x.reps.map_or(false, |r| r > 0.0);
-            if !needs || best.contains_key(x.exercise_id.as_str()) {
+            if !needs || history.contains_key(x.exercise_id.as_str()) {
                 continue;
             }
-            let mut b = 0.0;
+            let mut h = vec![];
             if let Some(ex) = exercise(&x.exercise_id) {
                 for l in self.loaded_cached(s, ex)?.iter() {
                     if !l.set.is_planned() && !l.set.is_warmup() {
-                        b = calc::js_max(b, calc::one_rm(l.set.weight.unwrap_or(0.0), l.set.reps.unwrap_or(0.0), formula));
+                        h.push((l.set.date.clone(), calc::one_rm(l.set.weight.unwrap_or(0.0), l.set.reps.unwrap_or(0.0), formula)));
                     }
                 }
             }
-            best.insert(&x.exercise_id, b);
+            history.insert(&x.exercise_id, h);
         }
         let owned;
         let bw = match bw {
@@ -292,6 +292,7 @@ impl IronCore {
             }
             None => None,
         };
+        let mut best: HashMap<(&str, &str), f64> = HashMap::new(); // per exercise and day
         let mut out = HashMap::new();
         for x in sets.iter().filter(|x| !x.is_planned()) {
             let t = load::load_of(exercise(&x.exercise_id));
@@ -301,7 +302,11 @@ impl IronCore {
             } else {
                 x.clone()
             };
-            out.insert(x.id.clone(), crate::effective::set_effective(&real, best.get(x.exercise_id.as_str()).copied().unwrap_or(0.0), formula));
+            let b = *best.entry((&x.exercise_id, &x.date)).or_insert_with(|| {
+                let h = history.get(x.exercise_id.as_str()).map_or(&[][..], |h| h.as_slice());
+                crate::effective::best_around(h.iter().map(|(d, e)| (d.as_str(), *e)), &x.date)
+            });
+            out.insert(x.id.clone(), crate::effective::set_effective(&real, b, formula));
         }
         Ok(out)
     }
@@ -687,11 +692,13 @@ impl IronCore {
             vec![]
         };
 
-        // Effective reps of the day's sets; the best e1RM of the working sets estimates sets logged without an RIR.
-        let best = real
-            .iter()
-            .filter(|x| !x.set.is_warmup())
-            .fold(0.0, |b, x| calc::js_max(b, calc::one_rm(x.set.weight.unwrap_or(0.0), x.set.reps.unwrap_or(0.0), st.formula)));
+        // Effective reps of the day's sets; the best e1RM of the last weeks' working sets estimates sets logged without an RIR.
+        let best = crate::effective::best_around(
+            real.iter()
+                .filter(|x| !x.set.is_warmup())
+                .map(|x| (x.set.date.as_str(), calc::one_rm(x.set.weight.unwrap_or(0.0), x.set.reps.unwrap_or(0.0), st.formula))),
+            &date,
+        );
         let effort: Vec<SetEffort> = real
             .iter()
             .filter(|x| x.set.date == date)
@@ -2129,6 +2136,18 @@ mod tests {
     }
 
     #[test]
+    fn getting_stronger_leaves_old_sets_alone() {
+        let core = IronCore::in_memory().unwrap();
+        let bench = exercise(&core, "Flat Barbell Bench Press");
+        let old = logged(&bench, "2024-11-12", 60.0, 8.0); // the best of its time: taken as failure
+        core.put_sets(vec![old.clone(), logged(&bench, "2026-11-12", 120.0, 8.0)]).unwrap();
+        let s = core.store.lock().unwrap();
+        assert_eq!(core.effective_of(&s, &[old.clone()]).unwrap()[&old.id].n, 5.0);
+        drop(s);
+        assert_eq!(guide(&core, &bench, "2024-11-12").effective_today, 5.0);
+    }
+
+    #[test]
     fn effort_of_todays_sets() {
         let core = IronCore::in_memory().unwrap();
         mode(&core, |st| st.mode = TrainingMode::Dorian);
@@ -2143,11 +2162,11 @@ mod tests {
         let want = crate::effective::set_effective(&b, best, calc::Formula::Epley);
         assert!(want.est && want.n > 0.0);
         let by_id = |id: &str| g.effort.iter().find(|e| e.set_id == id).map(|e| (e.n, e.est));
-        assert_eq!(by_id(&a.id), Some((8.0, false)));
+        assert_eq!(by_id(&a.id), Some((5.0, false)));
         assert_eq!(by_id(&b.id), Some((want.n, true)));
         assert_eq!(by_id(&warm.id), Some((0.0, false)));
         assert_eq!(by_id(&old.id), None);
-        assert_eq!(g.effective_today, 8.0 + want.n);
+        assert_eq!(g.effective_today, 5.0 + want.n);
         // Planned sets are no history.
         core.put_set(WorkoutSet { planned: Some(true), ..logged(&bench, "2026-11-12", 100.0, 8.0) }).unwrap();
         assert_eq!(guide(&core, &bench, "2026-11-12").effort.len(), 3);

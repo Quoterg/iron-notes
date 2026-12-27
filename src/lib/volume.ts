@@ -7,18 +7,19 @@ import type { MuscleId, Muscles, TrainingMode, WorkoutSet } from './model';
 export interface Goal {
   min: number;
   max: number;
-  /** As shown: Dorian's ~20, Lyle's range. */
+  /** As shown: HIT's ~15, Lyle's range. */
   label: string;
 }
 /** Effective reps per muscle per main session. Standard mode has no goal (numbers only). */
 export const GOALS: Record<TrainingMode, Goal | null> = {
   standard: null,
-  dorian: { min: 20, max: 30, label: '20' },
+  dorian: { min: 15, max: 25, label: '15' },
   lyle: { min: 20, max: 40, label: '20–40' },
 };
 
 export type Status = 'under' | 'in' | 'over';
-export const statusOf = (n: number, g: Goal): Status => (n < g.min ? 'under' : n > g.max ? 'over' : 'in');
+/** Compared as shown (whole numbers), so "15/15" is never under. */
+export const statusOf = (n: number, g: Goal): Status => (Math.round(n) < g.min ? 'under' : Math.round(n) > g.max ? 'over' : 'in');
 
 export interface DayMuscle {
   muscle: MuscleId;
@@ -137,7 +138,7 @@ export function weekStatus(w: WeekMuscle | undefined, goal: Goal | null, mode: T
   if (!w || w.total <= 0) return 'none';
   if (!goal) return 'trained';
   const k = SESSIONS_PER_WEEK[mode];
-  return w.total < goal.min * k ? 'under' : w.total > goal.max * k ? 'over' : 'in';
+  return statusOf(w.total, { ...goal, min: goal.min * k, max: goal.max * k });
 }
 
 /** What each exercise gave a muscle (direct, or half as a secondary muscle), most first. */

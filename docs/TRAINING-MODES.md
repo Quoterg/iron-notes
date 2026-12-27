@@ -33,9 +33,9 @@ that tends to run too high. Iron Notes aims to do what it does, better:
 - Each muscle about **once a week**; 1–2 warm-ups (≈50 % / 75 %, far from failure), then **one all-out
   set per exercise** (or the owner's reverse pyramid), taken to failure and beyond (forced reps,
   rest-pause, drop sets).
-- Goal ≈ **20 effective reps per muscle group per session** (the session that trains it directly;
-  see [Per muscle group](#per-muscle-group)). With heavy sets counting every rep, that is about three
-  all-out sets of 6–8 — which is what Dorian did per body part.
+- Goal ≈ **15 effective reps per muscle group per session** (the session that trains it directly;
+  see [Per muscle group](#per-muscle-group)): three all-out sets — which is what Dorian did per body
+  part. (20 on the scale used until 2026-12, for the same three sets.)
 - **Progression: dynamic double progression.** Each working set has its own target; reps go up until
   the set reaches **12**, then *that set's* weight goes up one step (exercise increment). After a weight increase there is
   no rep target — the set goes to failure anyway, and whatever it got becomes the target to beat next
@@ -64,14 +64,14 @@ that tends to run too high. Iron Notes aims to do what it does, better:
 
 ## Effective reps (both modes)
 
-Besides plain logging (FitNotes-style "Standard" mode), Iron Notes tracks **effective reps** — reps done
-with all of a muscle's high-threshold fibres recruited, which are what drive growth — per **muscle
+Besides plain logging (FitNotes-style "Standard" mode), Iron Notes tracks **effective reps** — how
+much each set does for growth, given how near failure it was, with a hard set as 5 — per **muscle
 group**, against a goal per session.
 
 | | **Dorian HIT** | **Lyle effective reps** |
 |---|---|---|
 | Effort | Every working set to failure (and beyond: forced reps, rest-pause, drop sets) | Sets stopped 0–4 reps short of failure, logged as RIR |
-| Effective-rep goal per muscle per session | **~20** | **20–40** (Lyle: "24 to 30 or so") |
+| Effective-rep goal per muscle per session | **~15** (3 hard sets; was 20 on the old scale) | **20–40** (about 5–9 sets at 2 RIR) |
 | Volume | 1 all-out set per exercise, 2–4 exercises per muscle | 6–8 sets per muscle (4–6 to failure *or* 8–10 at ~2 RIR) |
 | Warm-ups | 1–2 per first exercise (≈50 % and 75 %, far from failure), count 0 | Normal warm-ups, count 0 |
 | Reps | Upper body 6–10, legs 10–15, calves 10–12 | Tension 6–8, fatigue 12–15 |
@@ -79,50 +79,67 @@ group**, against a goal per session.
 
 ## Effective reps per set
 
-Lyle McDonald ("Muscular tension and muscle growth"; podcast with Solomon Nelson): full recruitment
-comes either from **load** — at about 80–85 % of 1RM, a 5–8RM, every rep is under full recruitment from
-the first one ("a 5RM set is 5 effective reps"; 5 sets of 3 with a 5RM are 15) — or from **fatigue**:
-with lighter loads only the last ~5 reps before failure count (a 15RM to failure ≈ 5; 25–30 reps ≈ 5).
-Far from failure with a light load, nothing counts. Heavier than a 5RM gives no more recruitment, only
-fewer reps (a max triple is 3, a max five is 5).
-
-**The rule.** The set's *load* is expressed as the reps it would take to reach failure,
-`R = reps + RIR` (≈ the weight's rep max). The reps that count are those done with at most `W(R)` reps
-left before failure:
+Revised 2026-12 (E1). The first version followed Lyle McDonald's description literally: every rep of a
+≤ 8RM set counted, only the last 5 of a lighter one, and 5+ RIR counted 0. That made 8 reps to failure
+worth 60 % more than 12, and 10 reps at 4 RIR worth 1. Trials don't show either, so the unit is now
+**"a hard set is 5"** and the rest follows from measured differences.
 
 ```
-W(R) = R          if R ≤ 8      (heavy: every rep counts)
-       6          if R = 9      (taper, our interpolation)
-       5          if R ≥ 10     (lighter: only the last 5 before failure)
-effective = max(0, reps − max(0, R − W(R)))  +  reps after failure
+effective = min(reps, 5) × max(0, 1 − 0.06 × RIR)  +  0.5 × reps after failure      (to one decimal)
 ```
 
-| Set | R | Effective reps |
+| Set | Effective reps | Before |
 |---|---|---|
-| 8 to failure | 8 | **8** |
-| 5 to failure | 5 | 5 |
-| 3 reps with a 5RM (2 RIR) | 5 | 3 (×5 sets = 15, Lyle's example) |
-| 6 reps, 2 RIR | 8 | 6 |
-| 9 to failure | 9 | 6 |
-| 12 to failure | 12 | 5 |
-| 15 to failure | 15 | 5 |
-| 8 reps, 2 RIR | 10 | 3 (Lyle: "about 3") |
-| 10 reps, 4 RIR | 14 | 1 (Lyle: "maybe 1") |
-| 6 reps with a 12RM (6 RIR) | 12 | 0 |
-| warm-up set | — | 0 |
-| 8 to failure + 3 rest-pause + 2 forced | 8 | 8 + 5 = 13 |
+| 5, 8, 12 or 30 to failure | **5** | 5, 8, 5, 5 |
+| 3 to failure | 3 | 3 |
+| 8 reps, 1 RIR | 4.7 | 6 |
+| 8 reps, 2 RIR | 4.4 | 3 |
+| 10 reps, 4 RIR | 3.8 | 1 |
+| 10 reps, "5+" RIR | 2.6 | 0 |
+| 10 reps, 17+ RIR (estimated) | 0 | 0 |
+| warm-up set | 0 | 0 |
+| 8 to failure + 3 rest-pause + 2 forced | 7.5 | 13 |
 
-- **Reps after failure** (forced reps, rest-pause and drop-set reps) are one counter per set, each
-  rep = 1: they are done under full recruitment by definition. **Negatives are not tracked** (more to
-  log for a small, uncertain effect; a note in the set comment is enough).
-- **Dorian HIT:** working sets are RIR 0 (no input); a Warm-up toggle makes a set count 0.
-- **Lyle mode:** RIR chips (0 · 1 · 2 · 3 · 4 · 5+) chosen for every set — never prefilled, since RIR
-  decides progression; 5+ counts 0.
-- **Standard mode:** estimated, shown with "≈". `R` comes from the exercise's estimated 1RM (the
-  inverse of the app's e1RM formula at the set's weight), so RIR ≈ R − reps; without history, RIR 2
-  is assumed. Bodyweight-only and cardio sets count 0 unless an RIR is given.
-- The constants (8, 9 → 6, 5, secondary 0.5) live in one file (`lib/effective.ts`) with tests, so they
-  can be tuned without touching the screens.
+Why each number:
+
+- **The same for heavy and light.** Sets to failure with ≤ 8, 9–15 and > 15RM gave no detectable
+  difference in growth ([Lopez 2021](https://doi.org/10.1249/mss.0000000000002585), 28 studies). Sets of
+  fewer than 5 reps count their reps: our cautious assumption, not a measured slope. Extremely light
+  loads (~20 % of 1RM) did worse ([Lasevicius 2018](https://doi.org/10.1080/17461391.2018.1450898));
+  not modelled, since nobody logs 70-rep sets.
+- **6 % per rep in reserve.** [Robinson 2024](https://link.springer.com/article/10.1007/s40279-024-02069-2):
+  growth falls in a straight line with distance from failure, 0.54 percentage points per RIR (95 % CI
+  0.16–0.93) within 10 RIR, from about 9 % at failure (read off their figure 9): 0.54 / 9 = 6 % (CI
+  roughly 2–10 %). It agrees with the direct trials, where 1–2 RIR grew about as much as failure
+  ([Refalo 2024](https://pubmed.ncbi.nlm.nih.gov/38393985/)). A straight line also has no cliffs, so an
+  RIR that is off by one changes little; people misjudge it by about one
+  ([Halperin 2021](https://pubmed.ncbi.nlm.nih.gov/34542869/)).
+- **"5+" = 8 RIR.** The chip means "5 to about 10"; the middle of that is ≈ half a hard set.
+- **After failure = half.** Rest-pause and drop sets grow muscle like normal sets when the volume is
+  equal ([2026 meta-analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC12922048/)). A hard set of 10
+  is 0.5 per rep, so an extra rep counts the same. **Negatives are not tracked.**
+- **Secondary = half** is kept: of three ways to count, "fractional" sets fit the growth data best
+  ([Pelland](https://sportrxiv.org/index.php/server/preprint/view/460)).
+- **Estimated effort** (no RIR logged; shown with "≈"): RIR = the weight's rep max (the inverse of the
+  app's e1RM formula) − the reps done, not rounded. The 1RM is the exercise's best of the **6 weeks up to
+  the set**; the best of all time made every set from before the lifter got stronger count 0. The best
+  set of its time is therefore taken as failure. Body-weight sets with no body weight known, and cardio,
+  count 0 unless an RIR is given.
+- **HIT:** working sets are RIR 0 (no input); a Warm-up toggle makes a set count 0. **Volume mode:** RIR
+  chips (0 · 1 · 2 · 3 · 4 · 5+) chosen for every set, never prefilled, since RIR decides progression.
+- The constants live in `lib/effective.ts` and `native/core-rs/src/effective.rs`, held equal by golden
+  fixtures.
+
+**Considered and left out:** adding a rep to logged RIR for underestimation (≈ 6 % either way, inside
+the noise); a separate reps-at-%1RM table for legs ([Nuzzo 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC10933212/):
+only clear below ~50 % of 1RM); a weight-dependent 1RM formula
+([Marzagão 2026](https://arxiv.org/pdf/2603.17495): no measured maxima, and it would change records);
+shrinking each further set of a session (real, but the total could no longer be added up by hand; the
+top of the goal range does that job).
+
+**What it is not.** The effects are averages with wide individual spread, and a hard "last 5 reps" rule
+[lacks experimental support](https://www.strongerbyscience.com/effective-reps/). Read the number as
+"hard sets × 5", good for comparing weeks.
 
 ## Per muscle group
 
@@ -137,12 +154,17 @@ costs recovery, not growth).
 
 - **Days aren't labelled.** Which muscles a session trains comes from the exercises actually logged,
   never from a "push"/"pull" name — dips on pull day train chest and triceps that day.
+- **How the goals compare with studies.** Counted as fractional sets, growth becomes detectable at about
+  4 a week and keeps rising with shrinking returns (Pelland), and past ~11 in one session more is no
+  longer detectably better ([Remmert](https://sportrxiv.org/index.php/server/preprint/view/537)). HIT's 15
+  (3 hard sets plus indirect work) is near that minimum by design: it trades growth for time and recovery.
+  Volume's 20–40 twice a week is roughly 9–18 sets, and its top stays under the per-session limit.
 - **Main session vs extra work.** A direct session is a muscle's **main session** when it reaches at
-  least half the mode's goal (Dorian ≥ 10, Lyle ≥ 10 effective reps). Below that it is **extra work**
-  (e.g. one set of dips on pull day = `Chest +8 extra`): it counts toward the week and is shown, but the
+  least half the mode's goal (HIT ≥ 7.5, i.e. two hard sets; Volume ≥ 10 effective reps). Below that it is **extra work**
+  (e.g. one set of dips on pull day = `Chest +5 extra`): it counts toward the week and is shown, but the
   day gets no "under goal" status for that muscle.
 - **Dorian HIT:** one main session per muscle per ~7 days, so session ≈ week; the day log shows
-  `Chest 21/20`. **Too soon:** a main session less than **5 days** after the muscle's previous main
+  `Chest 18/15`. **Too soon:** a main session less than **5 days** after the muscle's previous main
   session gets a hint (confirmed). Extra work neither triggers it nor resets the clock — dips on pull
   day don't nag on push day.
 - **Lyle mode:** two main sessions a week, each against 20–40; the weekly view shows both, plus extra
@@ -156,7 +178,7 @@ costs recovery, not growth).
 - **Logging a set:** Dorian HIT — Warm-up / Working toggle; for working sets, one optional "+ reps after failure"
   counter (forced, rest-pause, drop). Lyle mode — RIR chips. Each saved set shows its
   effective reps.
-- **Day log:** per muscle chips with today's effective reps vs goal, e.g. `Chest 18/20`.
+- **Day log:** per muscle chips with today's effective reps vs goal, e.g. `Chest 13/15`.
 - **Muscles tab:** bars per muscle group for the week (or per session), history by week; a body
   map later.
 - **Logging screen:** the next target per set with its reason (Dorian: "11 × 100 kg last time → 12 today";

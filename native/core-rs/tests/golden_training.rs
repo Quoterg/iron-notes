@@ -86,7 +86,10 @@ fn callbacks(c: &Value) -> (impl Fn(&str) -> Option<Muscles>, impl Fn(&WorkoutSe
 fn effective() {
     for c in cases("effective") {
         match c["fn"].as_str().unwrap() {
-            "window" => close(window(num(&c, "rm")), num(&c, "out"), &c),
+            "bestAround" => {
+                let h: Vec<(String, f64)> = c["history"].as_array().unwrap().iter().map(|x| (x["date"].as_str().unwrap().to_string(), num(x, "e1rm"))).collect();
+                close(best_around(h.iter().map(|(d, e)| (d.as_str(), *e)), c["date"].as_str().unwrap()), num(&c, "out"), &c)
+            }
             "effectiveReps" => close(effective_reps(num(&c, "reps"), num(&c, "rir"), opt_num(&c, "after").unwrap_or(0.0)), num(&c, "out"), &c),
             "estimateRir" => close(estimate_rir(num(&c, "weight"), num(&c, "reps"), num(&c, "e1rm"), formula(&c)), num(&c, "out"), &c),
             "setEffective" => check(set_effective(&parse::<WorkoutSet>(&c, "set"), num(&c, "e1rm"), formula(&c)), &c),

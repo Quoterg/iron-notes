@@ -267,7 +267,7 @@ mod tests {
         let bench = ex(&core, "Flat Barbell Bench Press");
         core.put_sets((0..5).map(|i| set(&format!("s{i}"), "2026-11-12", &bench, 80.0, 6.0)).collect()).unwrap();
         let d = core.day_muscles("2026-11-12".into()).unwrap();
-        assert_eq!(d.goal.as_ref().unwrap().label, "20");
+        assert_eq!(d.goal.as_ref().unwrap().label, "15");
         let chest = d.rows.iter().find(|r| r.muscle == MuscleId::Chest).unwrap();
         assert!(chest.main && chest.direct > 0.0);
         assert!(chest.status.is_some());
@@ -299,7 +299,7 @@ mod tests {
         assert_eq!(chest.state, MuscleWeekState::Under);
         let quads = o.rows.iter().find(|r| r.muscle == MuscleId::Quads).unwrap();
         assert!(!quads.trained && quads.state == MuscleWeekState::Nothing);
-        assert_eq!(o.scale, 60.0);
+        assert_eq!(o.scale, 50.0);
         let d = &o.drills[0];
         assert_eq!(d.contributions.len(), 1);
         assert_eq!(d.contributions[0].name, "Flat Barbell Bench Press");

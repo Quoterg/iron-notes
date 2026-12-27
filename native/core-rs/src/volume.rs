@@ -22,7 +22,7 @@ pub struct Goal {
 pub fn goal_of(mode: TrainingMode) -> Option<Goal> {
     match mode {
         TrainingMode::Standard => None,
-        TrainingMode::Dorian => Some(Goal { min: 20.0, max: 30.0, label: "20".into() }),
+        TrainingMode::Dorian => Some(Goal { min: 15.0, max: 25.0, label: "15".into() }),
         TrainingMode::Lyle => Some(Goal { min: 20.0, max: 40.0, label: "20–40".into() }),
     }
 }
@@ -35,7 +35,9 @@ pub enum Status {
     Over,
 }
 
+/// Compared as shown (whole numbers), so "15/15" is never under.
 pub fn status_of(n: f64, g: &Goal) -> Status {
+    let n = crate::calc::js_round(n);
     if n < g.min {
         Status::Under
     } else if n > g.max {
@@ -243,9 +245,10 @@ pub fn week_status(w: Option<&WeekMuscle>, goal: Option<&Goal>, mode: TrainingMo
     let Some(w) = w.filter(|w| !(w.total <= 0.0)) else { return WeekStatus::Nothing };
     let Some(goal) = goal else { return WeekStatus::Trained };
     let k = sessions_per_week(mode);
-    if w.total < goal.min * k {
+    let total = crate::calc::js_round(w.total);
+    if total < goal.min * k {
         WeekStatus::Under
-    } else if w.total > goal.max * k {
+    } else if total > goal.max * k {
         WeekStatus::Over
     } else {
         WeekStatus::In
@@ -313,7 +316,7 @@ mod tests {
     fn status_against_goal() {
         let g = goal_of(TrainingMode::Lyle).unwrap();
         assert_eq!(status_of(41.0, &g), Status::Over);
-        let w = WeekMuscle { total: 39.5, sessions: vec![] };
+        let w = WeekMuscle { total: 39.4, sessions: vec![] };
         assert_eq!(week_status(Some(&w), Some(&g), TrainingMode::Lyle), WeekStatus::Under);
     }
 }

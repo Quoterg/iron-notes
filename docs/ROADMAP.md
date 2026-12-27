@@ -206,3 +206,10 @@ app catalogues, and device sync in the native app (not needed while one phone is
   landing out of order, a silent rest end, plans flattened when edited. List in PROGRESS.md 2026-12-27.
 - [x] **S2 The three left over** — Leaving a workout comment saves it (Undo in the toast); deleting a routine has Undo,
   the program it ran included; imports refuse files over 64 MB. Web and Android.
+
+## Phase 8 — Evidence and looks (owner, 2026-12-27)
+
+- [x] **E1 Effective reps from the studies** — "Go deeper in the research of effective reps and improve the math."
+  A hard set is 5 at any weight, 6 % off per rep in reserve, half for reps after failure, effort estimated against the
+  lifter's strength at the time. Design and sources in docs/TRAINING-MODES.md.
+- [ ] **D1 Rosa molnen** — Iron Log's new theme (its M89) in both apps, day and night.
