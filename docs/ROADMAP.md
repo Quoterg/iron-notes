@@ -197,3 +197,10 @@ app catalogues, and device sync in the native app (not needed while one phone is
   exercise** chip in the day tools puts a Remove button on every card, and the exercise screen has **Remove from
   workout** under today's sets. Both act at once with an Undo toast (no confirm, like a set delete). A superset
   partner left alone counts as ungrouped, so the undo restores everything. Web and Android.
+
+## Phase 7 — Bugs (owner, 2026-12-27)
+
+- [x] **S1 The logging flow holds** — The owner: "good ideas that are being executed wrongly with bugs". Found by
+  reading the whole Android app and reproducing on the emulator: typed values and open screens lost, an edited
+  set leaking into the next one, the program repeating a workout, yesterday's date after a night, double taps, writes
+  landing out of order, a silent rest end, plans flattened when edited. List in PROGRESS.md 2026-12-27.

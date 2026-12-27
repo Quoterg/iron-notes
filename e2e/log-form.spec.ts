@@ -25,6 +25,7 @@ test('editing a logged set leaves the next set as it was typed; Clear can be und
   // Correct the warm-up: the form then shows the next set again, not the warm-up.
   await sheet.locator('.sets .set-row').click();
   await expect(weight).toHaveValue('40');
+  await expect(weight).toBeInViewport();
   await reps.fill('9');
   await sheet.getByRole('button', { name: 'Update' }).click();
   await expect(sheet.locator('.sets li')).toContainText('40 kg × 9');

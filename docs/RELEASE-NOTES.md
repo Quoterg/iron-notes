@@ -2,6 +2,27 @@
 
 Paste the newest section into the GitHub release.
 
+## 2.2.0 (versionCode 102)
+
+**Fixed**
+- What you typed for the next set stays: after opening Calculators, turning the phone, the evening's dark theme, or
+  Android closing the app during a long rest.
+- Correcting a logged set no longer changes the next one. Before, fixing a warm-up made the next set a warm-up too.
+- A program could offer the same workout twice after a setting was changed.
+- The app left open overnight opens on the new day, instead of logging today's sets to yesterday.
+- A double tap logs a workout once.
+- "Sound when rest is over" also works with notifications switched off. No rest timer when an old workout is filled in.
+- Routines: changing the number of sets keeps each set's own weight and reps; the day's name saves itself.
+- English text shows English dates on a Swedish phone.
+- Quick changes in a row are saved in the order you made them.
+- Summary: the best set on an assistance machine is the one with the least help.
+
+**Better**
+- Tapping a logged set scrolls to the form. Clear can be undone. Ticking off a planned set starts the rest.
+- Back goes from a category to the categories, and from a routine's exercise list to the routine.
+- Tapping Log on another day goes to today.
+- A new exercise starts with the name you searched for.
+
 ## 2.1.0 (versionCode 101)
 
 **New**

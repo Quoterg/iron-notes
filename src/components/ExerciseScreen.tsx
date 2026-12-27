@@ -115,6 +115,11 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
   const [aside, setAside] = useState<Form | null>(null);
   const [showComment, setShowComment] = useState(false);
   const busy = useRef(false);
+  const formEl = useRef<HTMLFormElement>(null);
+  // A set tapped further down opens in the form: scrolled to, or nothing seemed to happen.
+  useEffect(() => {
+    if (sel) formEl.current?.scrollIntoView({ block: 'nearest' });
+  }, [sel]);
   const [tab, setTab] = useState<Tab>('track');
   const ver = setsVersion.value;
   const keepOn = settings.value.keepScreenOn;
@@ -562,7 +567,8 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
               </div>
             )}
             <form
-              class="card"
+              ref={formEl}
+              class="card log-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 void save();

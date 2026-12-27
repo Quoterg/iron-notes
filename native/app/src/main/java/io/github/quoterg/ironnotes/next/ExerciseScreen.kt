@@ -307,6 +307,13 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
     // The set just logged is scrolled into view (only as far as needed), clear of the timer's strip.
     var justSaved by remember(id, date) { mutableStateOf<String?>(null) }
     val savedRow = remember(id, date) { BringIntoViewRequester() }
+    // A set tapped further down opens in the form: scrolled to, or nothing seemed to happen.
+    val formTop = remember(id, date) { BringIntoViewRequester() }
+    LaunchedEffect(sel) {
+        if (sel == null) return@LaunchedEffect
+        androidx.compose.runtime.withFrameNanos { } // laid out without the hints hidden while editing
+        formTop.bringIntoView()
+    }
     LaunchedEffect(justSaved, current) {
         if (justSaved == null || current?.sets?.none { it.id == justSaved } != false) return@LaunchedEffect
         withFrameNanos { } // laid out first (the timer's strip may just have appeared)
@@ -536,19 +543,21 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
                         if (warmKg != null) WarmupChips(state, warmups) { form.pickWarmup(it, st) }
                     }
                 }
-                Track(
-                    state, ex, form, fields, load, values != null && !saving && superset != null, selected != null, showComment, { showComment = true },
-                    ::save, ::clearOrDelete,
-                    onWorking = { w ->
-                        // Back to working sets after warm-ups: the form takes the set's target again.
-                        if (!w && form.warmup && dTarget != null && selected == null) {
-                            val c = form.comment
-                            form.load(seedOf(dTarget, id, date), st, false)
-                            form.comment = c
-                        }
-                        form.warmup = w
-                    },
-                )
+                Box(Modifier.bringIntoViewRequester(formTop)) {
+                    Track(
+                        state, ex, form, fields, load, values != null && !saving && superset != null, selected != null, showComment, { showComment = true },
+                        ::save, ::clearOrDelete,
+                        onWorking = { w ->
+                            // Back to working sets after warm-ups: the form takes the set's target again.
+                            if (!w && form.warmup && dTarget != null && selected == null) {
+                                val c = form.comment
+                                form.load(seedOf(dTarget, id, date), st, false)
+                                form.comment = c
+                            }
+                            form.warmup = w
+                        },
+                    )
+                }
             }
 
             if (tab == "track" && current != null) {
