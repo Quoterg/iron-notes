@@ -45,7 +45,19 @@ class I18n internal constructor(
     /** Decimal comma in Swedish (display only; inputs and exports keep `.`). */
     val decimalComma: Boolean get() = lang == "sv"
 
+    /**
+     * The language's locale, for dates and sorting. English on a phone set to another language must not show that
+     * language's month names ("tors 12 nov." under English text).
+     */
+    val locale: Locale get() = when {
+        lang == "sv" -> SV
+        Locale.getDefault().language == "en" -> Locale.getDefault()
+        else -> Locale.UK
+    }
+
     companion object {
+        private val SV = Locale("sv", "SE")
+
         /** The phone's language when the setting is Auto: Swedish for sv, English otherwise. */
         fun detect(): String = if (Locale.getDefault().language == "sv") "sv" else "en"
 

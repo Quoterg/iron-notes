@@ -103,7 +103,7 @@ fun I18n.dayLabel(d: String): String {
         t0 -> t("today")
         io.github.quoterg.ironnotes.core.addDays(t0, -1) -> t("yesterday")
         io.github.quoterg.ironnotes.core.addDays(t0, 1) -> t("tomorrow")
-        else -> SimpleDateFormat("EEE d MMM", if (lang == "sv") Locale("sv", "SE") else Locale.getDefault()).format(parseIso(d).time)
+        else -> SimpleDateFormat("EEE d MMM", locale).format(parseIso(d).time)
     }
 }
 
@@ -112,7 +112,7 @@ fun I18n.logDayLabel(d: String): String {
     val t0 = today()
     val label = dayLabel(d)
     if (d == t0) return label.lowercase()
-    val date = SimpleDateFormat("EEE d MMM", if (lang == "sv") Locale("sv", "SE") else Locale.getDefault()).format(parseIso(d).time)
+    val date = SimpleDateFormat("EEE d MMM", locale).format(parseIso(d).time)
     val near = d == io.github.quoterg.ironnotes.core.addDays(t0, -1) || d == io.github.quoterg.ironnotes.core.addDays(t0, 1)
     return if (near) "${label.lowercase()}, $date" else date
 }

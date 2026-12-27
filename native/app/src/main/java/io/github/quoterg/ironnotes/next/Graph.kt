@@ -234,7 +234,7 @@ private fun GraphChart(
     val measurer = rememberTextMeasurer()
     var size by remember { mutableStateOf(IntSize.Zero) }
     val lang = state.i18n.lang
-    val locale = remember(lang) { if (lang == "sv") Locale("sv", "SE") else Locale.getDefault() }
+    val locale = remember(lang) { state.i18n.locale }
     val shortFmt = remember(locale) { SimpleDateFormat("d MMM", locale).apply { timeZone = TimeZone.getTimeZone("UTC") } }
     val longFmt = remember(locale) { SimpleDateFormat("d MMM yyyy", locale).apply { timeZone = TimeZone.getTimeZone("UTC") } }
     val axisStyle = remember(p.muted) { TextStyle(color = p.muted, fontSize = 10.sp, fontFeatureSettings = "tnum") }

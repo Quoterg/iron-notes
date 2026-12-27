@@ -99,10 +99,9 @@ fun CopyScreen(state: AppState, date: String) {
                         Btn(
                             state.t("copyHere"),
                             {
-                                state.run({ it.copySets(chosen.flatMap { g -> g.second.map { s -> s.id } }, date) }) {
-                                    state.loadDay(date)
+                                state.addToDay(date, { it.copySets(chosen.flatMap { g -> g.second.map { s -> s.id } }, date) }) {
                                     state.showToast(state.t("copied"))
-                                    state.back()
+                                    state.close(Screen.Copy(date))
                                 }
                             },
                             Modifier.fillMaxWidth().padding(top = 8.dp),

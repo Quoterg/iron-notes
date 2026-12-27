@@ -11,6 +11,13 @@ import io.github.quoterg.ironnotes.core.IronCore
 object Core {
     @Volatile private var core: IronCore? = null
 
+    /**
+     * Where the app reads and writes: one call at a time, in the order they were made. (The core takes one at a
+     * time anyway.) On the plain IO pool two quick writes could land in the wrong order, and a read started
+     * after a write could run before it. Slow file work (backups to a cloud folder) stays on Dispatchers.IO.
+     */
+    val queue: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.IO.limitedParallelism(1)
+
     fun get(context: Context): IronCore =
         core ?: synchronized(this) {
             core ?: IronCore.open(context.applicationContext.getDatabasePath("iron-notes.db").apply { parentFile?.mkdirs() }.path)

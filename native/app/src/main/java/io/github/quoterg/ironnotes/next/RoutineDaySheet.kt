@@ -1,5 +1,6 @@
 package io.github.quoterg.ironnotes.next
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -124,6 +125,8 @@ fun RoutineDayScreen(state: AppState, routineId: String, dayId: String?) {
     fun setItems(items: List<RoutineItem>) = saveDay(day.copy(items = items))
 
     if (picking) {
+        // Back from the list goes to the routine day, not out of it.
+        BackHandler(enabled = state.incomingBackup == null) { picking = false }
         ExercisePickList(state, onBack = { picking = false }) { ex ->
             picking = false
             if (day.items.none { it.exerciseId == ex.id }) {
@@ -265,7 +268,7 @@ private fun ExercisePickList(state: AppState, onBack: () -> Unit, onPick: (Exerc
     val lang = state.i18n.lang
     val rows = remember(state.exercises, state.categories, lang, q) {
         val query = fold(q.trim()).split(Regex("\\s+")).filter { it.isNotEmpty() }
-        val collator = java.text.Collator.getInstance(if (lang == "sv") java.util.Locale("sv", "SE") else java.util.Locale.getDefault())
+        val collator = java.text.Collator.getInstance(state.i18n.locale)
         val byCat = state.exercises.groupBy { it.categoryId }
         buildList<PickRow> {
             for (c in state.categories) {

@@ -109,11 +109,41 @@ internal class Form {
     }
 
     fun clear() { weight = ""; reps = ""; distance = ""; min = ""; sec = ""; comment = ""; rir = ""; after = ""; warmup = false }
-    fun snapshot() = listOf(weight, reps, distance, min, sec, rir, after, warmup.toString())
+    fun snapshot() = arrayListOf(weight, reps, distance, min, sec, rir, after, warmup.toString(), comment)
     fun restore(v: List<String>) {
         weight = v[0]; reps = v[1]; distance = v[2]; min = v[3]; sec = v[4]
         rir = v.getOrElse(5) { "" }; after = v.getOrElse(6) { "" }; warmup = v.getOrNull(7) == "true"
+        comment = v.getOrElse(8) { "" }
     }
+
+    /** After a routine's planned set: the next one's numbers (what its plan leaves open stays as typed). */
+    fun loadPlanned(s: WorkoutSet, st: Settings) {
+        val before = snapshot()
+        load(s, st, false)
+        if (weight.isEmpty()) weight = before[0]
+        if (reps.isEmpty()) reps = before[1]
+        if (distance.isEmpty()) distance = before[2]
+        if (min.isEmpty() && sec.isEmpty()) { min = before[3]; sec = before[4] }
+    }
+
+    companion object {
+        /** Kept while another screen is open over it (the calculators) and when Android closes the app. */
+        val SAVER = androidx.compose.runtime.saveable.Saver<Form, ArrayList<String>>(
+            save = { it.snapshot() }, restore = { v -> Form().also { it.restore(v) } },
+        )
+    }
+}
+
+/**
+ * routines.ts `nextPlanned`: the planned set to show after `done` (as it was planned) was logged. Only one that is
+ * planned differently (a lighter back-off set, the first set after warm-ups): otherwise what was just lifted
+ * is the better start, also when it wasn't what the plan said.
+ */
+internal fun nextPlanned(done: WorkoutSet, sets: List<WorkoutSet>): WorkoutSet? {
+    val next = sets.firstOrNull { it.planned == true && it.id != done.id } ?: return null
+    val same = next.weight == done.weight && next.reps == done.reps && next.distance == done.distance && next.time == done.time &&
+        (next.warmup == true) == (done.warmup == true)
+    return if (same) null else next
 }
 
 /** The set values a form holds (stored units), as ExerciseScreen.tsx `fromForm`. */
@@ -180,17 +210,21 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
         onDispose { window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
     var log by remember(id, date) { mutableStateOf<ExerciseLog?>(null) }
-    val form = remember(id, date) { Form() }
-    var sel by remember(id, date) { mutableStateOf<String?>(null) }
-    var showComment by remember(id, date) { mutableStateOf(false) }
-    var filled by remember(id, date) { mutableStateOf(false) }
+    // Saveable: only the top screen is composed, so what was typed must outlive a look at the calculators.
+    val form = rememberSaveable(id, date, saver = Form.SAVER) { Form() }
+    var sel by rememberSaveable(id, date) { mutableStateOf<String?>(null) }
+    /** What was typed for the next set, put aside while a logged one is edited. */
+    var aside by rememberSaveable(id, date) { mutableStateOf<ArrayList<String>?>(null) }
+    var showComment by rememberSaveable(id, date) { mutableStateOf(false) }
+    var filled by rememberSaveable(id, date) { mutableStateOf(false) }
+    val screen = Screen.Exercise(id, date)
     var tab by rememberSaveable(id) { mutableStateOf("track") }
     // The training-mode guide (targets, readiness, effort badges …) is read beside the log; a slower,
     // older answer never replaces a newer one.
     var guide by remember(id, date) { mutableStateOf<ExerciseGuide?>(null) }
     var guideDone by remember(id, date) { mutableStateOf(false) }
     val guideReq = remember(id, date) { Latest() }
-    var sore by remember(id, date) { mutableStateOf<Int?>(null) }
+    var sore by rememberSaveable(id, date) { mutableStateOf<Int?>(null) }
     var warmups by remember(id, date) { mutableStateOf<List<WarmupHint>>(emptyList()) }
     val warmReq = remember(id, date) { Latest() }
     var plates by remember(id, date) { mutableStateOf<PlatesHint?>(null) }
@@ -285,6 +319,22 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
         state.loadDay(state.date)
     }
 
+    /**
+     * The set being edited is done with (updated, deleted or tapped again): the form shows the next set again.
+     * Leaving the edited set's values there logged the next set as, say, a warm-up with its reps after failure.
+     */
+    fun endEdit() {
+        sel = null
+        aside?.let { form.restore(it) }
+        aside = null
+        showComment = form.comment.isNotEmpty()
+    }
+
+    /** Rest starts after a set done now, not when an earlier workout is filled in afterwards. */
+    fun rest() {
+        if (st.autoTimer && restsAfter(date)) timer.start(restFor(ex, cat, st), state)
+    }
+
     fun save() {
         if (saving) return
         val v = values ?: return
@@ -301,9 +351,7 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
             saving = true
             state.run({ it.putSet(s) }, { saving = false }) {
                 saving = false
-                sel = null
-                form.comment = ""
-                showComment = false
+                endEdit()
                 reload { afterWrite() }
             }
             return
@@ -326,10 +374,13 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
         // Dorian HIT: after a working set the form moves on to the next set's target (a reverse pyramid's
         // back-off set is lighter); reps after failure never carry over.
         val next = if (dorian && s.warmup != true) guide?.dorianTargets?.getOrNull(done + 1) else null
+        // A routine's next set, when it is planned differently from this one.
+        val nextPlan = if (next == null && planned != null) nextPlanned(planned, l.sets) else null
         saving = true
         state.run({ it.putSet(s) }, { saving = false }) {
             saving = false
-            if (next != null) form.load(seedOf(next, id, date), st, false)
+            if (nextPlan != null) { form.loadPlanned(nextPlan, st); form.after = ""; if (lyle) form.rir = "" }
+            else if (next != null) form.load(seedOf(next, id, date), st, false)
             else { form.after = ""; if (lyle) form.rir = "" }
             form.comment = ""
             showComment = false
@@ -342,11 +393,11 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
             }
             // In a superset: on to the next exercise; rest only after the round's last one.
             if ((superset?.members?.size ?: 0) > 1) {
-                state.run({ it.nextInSuperset(id, date) }, { if (st.autoTimer) timer.start(restFor(ex, cat, st), state) }) { step ->
-                    if (st.autoTimer && (step == null || step.endOfRound)) timer.start(restFor(ex, cat, st), state)
-                    if (step != null) state.stack[state.stack.lastIndex] = Screen.Exercise(step.next, date)
+                state.run({ it.nextInSuperset(id, date) }, { rest() }) { step ->
+                    if (step == null || step.endOfRound) rest()
+                    if (step != null) state.replaceTop(screen, Screen.Exercise(step.next, date))
                 }
-            } else if (st.autoTimer) timer.start(restFor(ex, cat, st), state)
+            } else rest()
         }
     }
 
@@ -358,15 +409,25 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
         )
         log = log?.let { l -> l.copy(sets = l.sets.map { if (it.id == s.id) next else it }) }
         state.run({ it.putSet(next) }, { reload() }) { reload { afterWrite() } }
+        // Ticking off a planned set is doing it: rest starts, as after Save.
+        if (checked && s.planned == true) rest()
     }
 
     fun clearOrDelete() {
-        if (selected == null) { form.clear(); showComment = false; return }
+        if (selected == null) {
+            // Clear sits right beside Save: what was typed comes back with Undo.
+            val before = form.snapshot()
+            form.clear()
+            showComment = false
+            if (before.any { it.isNotEmpty() && it != "false" }) state.showToast(state.t("cleared"), state.t("undo")) {
+                form.restore(before)
+                showComment = form.comment.isNotEmpty()
+            }
+            return
+        }
         val gone = selected
         state.run({ it.deleteSet(gone.id) }) {
-            sel = null
-            form.comment = ""
-            showComment = false
+            endEdit()
             reload { afterWrite() }
             // As deleting a workout: the set comes back as it was stored (same id, so records and order hold).
             state.showToast(state.t("setDeleted"), state.t("undo")) {
@@ -377,11 +438,9 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
 
     fun select(s: WorkoutSet) {
         state.markSeen(HINT_TAP_SET)
-        if (sel == s.id) {
-            sel = null
-            form.comment = ""
-            showComment = false
-        } else {
+        if (sel == s.id) endEdit()
+        else {
+            if (selected == null) aside = form.snapshot() // from one edited set to another: still the first one's
             sel = s.id
             form.load(s, state.settings, true)
             showComment = !s.comment.isNullOrEmpty()
@@ -402,7 +461,7 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Dot(cat?.color)
                 val catText = cat?.let { state.i18n.shown("categories", it.name) } ?: ""
-                Txt(if (date != today()) "$catText · ${longDate(date, state.i18n.lang)}" else catText, muted = true, small = true)
+                Txt(if (date != today()) "$catText · ${longDate(date, state.i18n.locale)}" else catText, muted = true, small = true)
             }
             val mu = ex.muscles
             if (mu != null && mu.primary.size + mu.secondary.size > 0) {
@@ -423,7 +482,7 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
                     members.forEach { m ->
                         Chip(
                             state.exById[m]?.let { state.i18n.shown("exercises", it.name) } ?: m, m == id,
-                            { if (m != id) state.stack[state.stack.lastIndex] = Screen.Exercise(m, date) },
+                            { if (m != id) state.replaceTop(screen, Screen.Exercise(m, date)) },
                             Modifier.semantics { this.selected = m == id },
                         )
                     }
@@ -459,7 +518,7 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
                                     reloadGuide()
                                 }
                             },
-                            onSwap = { next -> state.stack[state.stack.lastIndex] = Screen.Exercise(next, date) },
+                            onSwap = { next -> state.replaceTop(screen, Screen.Exercise(next, date)) },
                         )
                     }
                     val cycle = st.cycle
@@ -513,7 +572,7 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
                         }
                         // The whole exercise out of this workout (undoable): back to the day.
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Btn(state.t("removeFromWorkout"), { removeFromDay(state, date, ex, todays) { state.back() } }, kind = BtnKind.DANGER, small = true)
+                            Btn(state.t("removeFromWorkout"), { removeFromDay(state, date, ex, todays) { state.close(screen) } }, kind = BtnKind.DANGER, small = true)
                         }
                     }
                 } else {
@@ -522,15 +581,16 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
                 if (current.previous.isNotEmpty()) {
                     Card(Modifier.padding(top = 4.dp)) {
                         Txt(
-                            "${state.t("lastTime")} · ${longDate(current.previous[0].date, state.i18n.lang, true)}",
+                            "${state.t("lastTime")} · ${longDate(current.previous[0].date, state.i18n.locale, true)}",
                             Modifier.padding(bottom = 4.dp), muted = true, small = true, bold = true,
                         )
                         current.previous.forEach { s ->
                             PrevRow(state, ex, load, s, s.id in records, if (hasReps) effortText(state, s) else "") {
                                 // Copies the set into the form to log it again; what was typed comes back with Undo.
                                 // As a seed: a warm-up copies as a working set, and Lyle mode never prefills RIR.
-                                val before = form.snapshot()
+                                val before = aside ?: form.snapshot()
                                 sel = null
+                                aside = null
                                 form.load(s, state.settings, false)
                                 if (lyle) form.rir = ""
                                 state.showToast(state.t("setCopied"), state.t("undo")) { form.restore(before) }
@@ -746,5 +806,5 @@ private fun PrevRow(state: AppState, ex: Exercise, load: LoadType, s: WorkoutSet
 }
 
 /** "Thu 12 Nov 2026" (with the weekday) or "12 Nov 2026", in the language's format. */
-private fun longDate(d: String, lang: String, short: Boolean = false): String =
-    SimpleDateFormat(if (short) "d MMM yyyy" else "EEE d MMM yyyy", if (lang == "sv") Locale("sv", "SE") else Locale.getDefault()).format(parseIso(d).time)
+private fun longDate(d: String, locale: Locale, short: Boolean = false): String =
+    SimpleDateFormat(if (short) "d MMM yyyy" else "EEE d MMM yyyy", locale).format(parseIso(d).time)

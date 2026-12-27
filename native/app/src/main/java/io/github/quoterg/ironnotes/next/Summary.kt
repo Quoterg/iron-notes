@@ -49,6 +49,12 @@ class ShareFileProvider : FileProvider()
 internal fun tzOffsetMin(date: String): Int =
     TimeZone.getDefault().getOffset(epochDay(date) * 86_400_000L + 43_200_000L) / 60_000
 
+/** The heaviest set (with the most reps); with an assistance machine the least help is the heaviest. */
+internal fun bestSet(sets: List<WorkoutSet>, load: io.github.quoterg.ironnotes.core.LoadType): WorkoutSet? {
+    val sign = if (load == io.github.quoterg.ironnotes.core.LoadType.ASSISTED) -1 else 1
+    return sets.filter { it.weight != null }.maxWithOrNull(compareBy({ it.weight!! * sign }, { it.reps ?: 0.0 }))
+}
+
 /** Everything the summary screen shows, read once. */
 private class SummaryData(val day: DayData, val summary: Summary)
 
@@ -72,7 +78,7 @@ fun SummaryScreen(state: AppState, date: String) {
     val groups = remember(sets) {
         sets.map { it.exerciseId }.distinct().map { id -> state.exById.getValue(id) to sets.filter { it.exerciseId == id } }
     }
-    val title = longDateTitle(date, i.lang)
+    val title = longDateTitle(date, i.locale)
 
     val stats: List<Pair<String, String>> = loaded?.summary?.let { d ->
         listOfNotNull(
@@ -86,9 +92,10 @@ fun SummaryScreen(state: AppState, date: String) {
     val goals = loaded?.summary?.goalsMet.orEmpty().map { "${state.t(muscleKey(it.muscle))} ${num(it.n, 0)}" }
     /** "Bench press — 3 sets · 100 kg × 8" per exercise. */
     val lines = groups.map { (ex, ss) ->
-        val best = ss.filter { it.weight != null }.sortedWith(compareByDescending<WorkoutSet> { it.weight }.thenByDescending { it.reps ?: 0.0 }).firstOrNull()
+        val load = ex.load ?: io.github.quoterg.ironnotes.core.LoadType.TOTAL
+        val best = bestSet(ss, load)
         "${i.shown("exercises", ex.name)} — ${state.tn("oneSet", "nSets", ss.size)}" +
-            if (best != null && best.weight!! > 0) " · ${i.weight(best.weight!!, st)} × ${best.reps?.let { num(it) } ?: "–"}" else ""
+            if (best != null && best.weight!! > 0) " · ${i.setText(best, ex.kind, st, load)}" else ""
     }
 
     fun shareText() {
@@ -171,8 +178,8 @@ private fun Pill(text: String) {
     }
 }
 
-private fun longDateTitle(d: String, lang: String): String =
-    SimpleDateFormat("EEEE d MMMM yyyy", if (lang == "sv") Locale("sv", "SE") else Locale.getDefault()).format(parseIso(d).time)
+private fun longDateTitle(d: String, locale: Locale): String =
+    SimpleDateFormat("EEEE d MMMM yyyy", locale).format(parseIso(d).time)
 
 /** The colours the card is drawn with (the theme's, as the web reads its CSS variables). */
 private class CardColors(val bg: Int, val text: Int, val muted: Int, val accent: Int)

@@ -1,5 +1,6 @@
 package io.github.quoterg.ironnotes.next
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -107,21 +108,22 @@ private fun stateKey(ms: Muscles?, id: MuscleId) = when {
  * plates, rest, muscles (tap cycles none → primary → secondary), notes, favourite; delete with its sets.
  */
 @Composable
-fun ExerciseEditorScreen(state: AppState, id: String?, categoryId: String?, date: String?) {
+fun ExerciseEditorScreen(state: AppState, id: String?, categoryId: String?, date: String?, newName: String? = null) {
+    val me = Screen.EditExercise(id, categoryId, date, newName)
     val old = remember(id) { id?.let { i -> state.exercises.firstOrNull { it.id == i } } }
     val st = state.settings
-    var name by remember(id) { mutableStateOf(old?.name ?: "") }
-    var cat by remember(id) { mutableStateOf(old?.categoryId ?: categoryId ?: state.categories.firstOrNull()?.id ?: "") }
-    var type by remember(id) { mutableStateOf(old?.kind ?: ExerciseType.WEIGHT_REPS) }
-    var increment by remember(id) { mutableStateOf(old?.increment?.let { num(it) } ?: "") }
-    var load by remember(id) { mutableStateOf(old?.load ?: LoadType.TOTAL) }
+    var name by rememberSaveable(id) { mutableStateOf(old?.name ?: newName ?: "") }
+    var cat by rememberSaveable(id) { mutableStateOf(old?.categoryId ?: categoryId ?: state.categories.firstOrNull()?.id ?: "") }
+    var type by rememberSaveable(id) { mutableStateOf(old?.kind ?: ExerciseType.WEIGHT_REPS) }
+    var increment by rememberSaveable(id) { mutableStateOf(old?.increment?.let { num(it) } ?: "") }
+    var load by rememberSaveable(id) { mutableStateOf(old?.load ?: LoadType.TOTAL) }
     // null until the box is touched: the default then follows the (possibly new) name.
-    var plates by remember(id) { mutableStateOf(old?.plates) }
-    var rest by remember(id) { mutableStateOf(old?.rest?.let { num(it) } ?: "") }
-    var repTop by remember(id) { mutableStateOf(old?.repTop?.let { num(it) } ?: "") }
-    var repBottom by remember(id) { mutableStateOf(old?.repBottom?.let { num(it) } ?: "") }
-    var notes by remember(id) { mutableStateOf(old?.notes ?: "") }
-    var favorite by remember(id) { mutableStateOf(old?.favorite == true) }
+    var plates by rememberSaveable(id) { mutableStateOf(old?.plates) }
+    var rest by rememberSaveable(id) { mutableStateOf(old?.rest?.let { num(it) } ?: "") }
+    var repTop by rememberSaveable(id) { mutableStateOf(old?.repTop?.let { num(it) } ?: "") }
+    var repBottom by rememberSaveable(id) { mutableStateOf(old?.repBottom?.let { num(it) } ?: "") }
+    var notes by rememberSaveable(id) { mutableStateOf(old?.notes ?: "") }
+    var favorite by rememberSaveable(id) { mutableStateOf(old?.favorite == true) }
     // Edited muscles; until then an existing exercise keeps its own, a new one gets its name's defaults.
     var muscles by remember(id) { mutableStateOf<Muscles?>(null) }
     var used by remember(id) { mutableStateOf(0) }
@@ -175,6 +177,7 @@ fun ExerciseEditorScreen(state: AppState, id: String?, categoryId: String?, date
         state.run({ it.putExercise(ex) }, { saving = false }) {
             state.reloadLibrary()
             // A new exercise from "Add exercise" goes straight to logging it.
+            if (state.stack.lastOrNull() != me) return@run // gone back meanwhile
             if (id == null && date != null) {
                 val s = state.stack
                 if (s.getOrNull(s.size - 2) is Screen.Pick) state.back()

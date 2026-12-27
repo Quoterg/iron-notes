@@ -43,7 +43,7 @@ internal fun kindKey(k: BodyKind) = "kind_" + k.name.lowercase()
 
 /** "d MMM" in the language's format (Body.tsx `shortDate`). */
 internal fun shortDate(state: AppState, d: String): String =
-    SimpleDateFormat("d MMM", if (state.i18n.lang == "sv") Locale("sv", "SE") else Locale.getDefault()).format(parseIso(d).time)
+    SimpleDateFormat("d MMM", state.i18n.locale).format(parseIso(d).time)
 
 /** The Body tab (Body.tsx): every measure with its latest value and the change since the entry before; add a measure. */
 @Composable

@@ -46,8 +46,7 @@ fun RoutineScreen(state: AppState, id: String?) {
                             val order = ((list ?: emptyList()).maxOfOrNull { it.order } ?: -1.0) + 1
                             val nid = newId()
                             RoutineStore.save(state, Routine(nid, n, order, listOf(RoutineDay(newId(), state.t("dayN", "n" to 1), emptyList()))))
-                            state.back()
-                            state.open(Screen.Routine(nid))
+                            state.replaceTop(Screen.Routine(null), Screen.Routine(nid))
                         }
                     }, kind = BtnKind.PRIMARY, enabled = name.isNotBlank())
                 }
@@ -126,10 +125,9 @@ fun RoutineScreen(state: AppState, id: String?) {
 /** Logs a routine day into the shown date, then closes every screen back to the log (as the web does). */
 internal fun logRoutineDay(state: AppState, routineId: String, dayId: String) {
     val date = state.date
-    state.run({ it.logRoutineDay(routineId, dayId, date) }) {
+    state.addToDay(date, { it.logRoutineDay(routineId, dayId, date) }) {
         state.tab = Tab.LOG
         state.stack.clear()
-        state.loadDay(date)
         state.showToast(state.t("routineLogged"))
     }
 }

@@ -155,6 +155,7 @@ private fun DateNav(state: AppState) {
             Modifier.widthIn(min = 140.dp).heightIn(min = 44.dp).clickable(role = Role.Button) { state.loadDay(today()) }.padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
+            state.todaySeen // read: the label changes when the day does
             Txt(state.i18n.dayLabel(state.date), bold = true, size = 17.sp)
         }
         IconBtn("›", state.t("nextDay"), { state.loadDay(addDays(state.date, 1)) })
@@ -219,7 +220,11 @@ private fun TabBar(state: AppState, modifier: Modifier) {
                     .heightIn(min = 52.dp)
                     .clip(tabShape)
                     .background(if (active) p.active else Color.Transparent, tabShape)
-                    .clickable(role = Role.Tab) { state.tab = tab }
+                    .clickable(role = Role.Tab) {
+                        // Log, tapped on the log of another day: back to today.
+                        if (active && tab == Tab.LOG && state.date != today()) state.loadDay(today())
+                        state.tab = tab
+                    }
                     .semantics { selected = active }
                     .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
@@ -256,7 +261,7 @@ private fun ScreenView(state: AppState, screen: Screen) {
         Screen.Analysis -> AnalysisScreen(state)
         Screen.Review -> ReviewScreen(state)
         is Screen.Metric -> MetricScreen(state, screen.id)
-        is Screen.EditExercise -> ExerciseEditorScreen(state, screen.id, screen.categoryId, screen.date)
+        is Screen.EditExercise -> ExerciseEditorScreen(state, screen.id, screen.categoryId, screen.date, screen.name)
         is Screen.Category -> CategoryEditorScreen(state, screen.id)
         Screen.ManageExercises -> PickerScreen(state, today(), manage = true)
         is Screen.Tools -> ToolsScreen(state, screen.weight, screen.reps)

@@ -38,8 +38,7 @@ private const val PAGE = 20
 private const val KM_PER_MI = 1.609344
 
 /** One pair of date formatters per language (SimpleDateFormat is costly to build and not thread-safe). */
-private class DateFmt(lang: String) {
-    private val locale = if (lang == "sv") Locale("sv", "SE") else Locale.getDefault()
+private class DateFmt(locale: Locale) {
     private val plain = SimpleDateFormat("d MMM yyyy", locale)
     private val withDay = SimpleDateFormat("EEE d MMM yyyy", locale)
 
@@ -49,7 +48,7 @@ private class DateFmt(lang: String) {
 @Composable
 private fun rememberDateFmt(state: AppState): DateFmt {
     val lang = state.i18n.lang
-    return remember(lang) { DateFmt(lang) }
+    return remember(lang) { DateFmt(state.i18n.locale) }
 }
 
 /** Loads the exercise's progress; it reloads when the day's data changes (a save on Track). */

@@ -63,7 +63,7 @@ fun ImportSection(state: AppState) {
 
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        state.run({ core ->
+        state.runFile({ core ->
             val csv = core.exportCsv()
             (ctx.contentResolver.openOutputStream(uri, "wt") ?: error("no output")).use { it.write(csv.toByteArray(Charsets.UTF_8)) }
         })

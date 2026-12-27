@@ -319,7 +319,7 @@ private fun LightBlock(state: AppState, s: Settings) {
     val l = s.light
     val today = today()
     val on = inLight(l, today)
-    val locale = if (state.i18n.lang == "sv") Locale("sv", "SE") else Locale.getDefault()
+    val locale = state.i18n.locale
     Txt(
         if (on) state.t("lightUntil", "date" to SimpleDateFormat("EEE d MMM", locale).format(parseIso(lightEnd(l!!)).time)) else state.t("lightHint"),
         Modifier.padding(top = 8.dp), muted = true, small = true,
@@ -387,7 +387,7 @@ private fun PlatesEditor(state: AppState, s: Settings) {
 
 /** "15 Nov 12:40": when a backup was written, in the shown language. */
 private fun backupWhen(state: AppState, at: Long): String =
-    SimpleDateFormat("d MMM yyyy HH:mm", if (state.i18n.lang == "sv") Locale("sv", "SE") else Locale.getDefault()).format(Date(at))
+    SimpleDateFormat("d MMM yyyy HH:mm", state.i18n.locale).format(Date(at))
 
 /**
  * Automatic backup (Q5): the folder, the last backup's date, Back up now / Stop; and "Undo the last restore"
@@ -401,7 +401,7 @@ private fun AutoBackupCard(state: AppState, ctx: Context, restoreNow: (String) -
     val last = remember(tick) { AutoBackup.lastAt(ctx) }
     val safety = remember(tick) { AutoBackup.safetyAt(ctx) }
     var undoAsk by remember { mutableStateOf(false) }
-    fun now() = state.run({ AutoBackup.backupNow(ctx) }) { state.backupTick++; state.showToast(state.t("backedUp")) }
+    fun now() = state.runFile({ AutoBackup.backupNow(ctx) }) { state.backupTick++; state.showToast(state.t("backedUp")) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
         if (tree == null) return@rememberLauncherForActivityResult
         runCatching { AutoBackup.setFolder(ctx, tree) }.onFailure { state.showToast(it.message ?: it.toString()) }.onSuccess { now() }
@@ -478,7 +478,7 @@ private fun BackupCard(state: AppState, ctx: Context) {
 
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        state.run({ core ->
+        state.runFile({ core ->
             val json = core.exportBackupJson(stamp)
             (ctx.contentResolver.openOutputStream(uri, "wt") ?: error("no output")).use { it.write(json.toByteArray(Charsets.UTF_8)) }
             AutoBackup.markBackedUp(ctx)
@@ -486,7 +486,7 @@ private fun BackupCard(state: AppState, ctx: Context) {
     }
     val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        state.run({ ctx.contentResolver.openInputStream(uri)?.use { readTextCapped(it) } ?: error(state.t("notBackup")) }) { restoreText = it }
+        state.runFile({ ctx.contentResolver.openInputStream(uri)?.use { readTextCapped(it) } ?: error(state.t("notBackup")) }) { restoreText = it }
     }
 
     fun restore(json: String) {
