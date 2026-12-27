@@ -41,7 +41,9 @@ class DayToolsState {
 fun removeFromDay(state: AppState, date: String, ex: Exercise, sets: List<WorkoutSet>, after: () -> Unit = {}) {
     val gone = sets.filter { it.exerciseId == ex.id && it.date == date }
     if (gone.isEmpty()) return
-    state.run({ it.deleteSets(gone.map { s -> s.id }) }) {
+    // Only what is still there: a double tap must not replace the Undo with one that has nothing to undo.
+    state.run({ c -> c.day(date).sets.any { d -> d.id == gone[0].id }.also { if (it) c.deleteSets(gone.map { s -> s.id }) } }) { did ->
+        if (!did) return@run
         if (state.date == date) state.loadDay(date)
         after()
         state.showToast(state.t("exRemoved", "name" to state.i18n.shown("exercises", ex.name)), state.t("undo")) {

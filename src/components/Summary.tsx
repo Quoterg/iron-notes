@@ -6,11 +6,11 @@ import { byOrder, dayTotals, parseIso } from '../lib/calc';
 import { effectiveOf } from '../effort';
 import { setsOn } from '../lib/db';
 import { catName, exName, type Key, locale, t, tn } from '../lib/i18n';
-import { loadOf, volumeWeight } from '../lib/load';
+import { heaviestSet, loadOf, volumeWeight } from '../lib/load';
 import type { WorkoutSet } from '../lib/model';
 import { workoutText } from '../lib/share';
 import { fmtDuration, summaryOf, type Summary as Data } from '../lib/summary';
-import { weight } from '../lib/units';
+import { setText, weight } from '../lib/units';
 import { dayMuscles, GOALS, statusOf } from '../lib/volume';
 import { catById, date as shownDate, dayComment, daySets, exById, loadRecords, records, settings, toast } from '../state';
 import { Sheet } from './Sheet';
@@ -102,8 +102,9 @@ export default function Summary({ date }: { date: string }) {
   const lines = useMemo(
     () =>
       groups.map(({ ex, sets: ss }) => {
-      const best = ss.filter((s) => s.weight != null).sort((a, b) => b.weight! - a.weight! || (b.reps ?? 0) - (a.reps ?? 0))[0];
-      return `${exName(ex)} — ${tn('oneSet', 'nSets', ss.length)}${best && best.weight! > 0 ? ` · ${weight(best.weight!, st)} × ${best.reps ?? '–'}` : ''}`;
+      const load = loadOf(ex);
+      const best = heaviestSet(ss, load);
+      return `${exName(ex)} — ${tn('oneSet', 'nSets', ss.length)}${best && best.weight! > 0 ? ` · ${setText(best, ex.type, st, load)}` : ''}`;
       }),
     [groups, st.unit],
   );

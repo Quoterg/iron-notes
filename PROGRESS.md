@@ -2,9 +2,11 @@
 
 ## Next up
 
-- **R1 remove one exercise** (Phase 6, owner feedback 2026-12-03): #66 → main.
-- **Release 2.1.0** (stable versionCode 101, notes in docs/RELEASE-NOTES.md): stacked on #66. After both merge
-  the owner builds and signs (docs/NATIVE.md "Release", step 2), installs over 2.0.0, and publishes v2.1.0.
+- **S1 bugs** (Phase 7, owner feedback 2026-12-27) + **release 2.2.0** (stable versionCode 102, notes in
+  docs/RELEASE-NOTES.md): in review. After the merge the owner builds and signs (docs/NATIVE.md "Release", step 2).
+- 2.1.0 is installed on the owner's phone and published (v2.1.0).
+- S1 left open: the workout comment is dropped without asking when leaving with Back; Import reads a file of any
+  size; deleting a routine has no undo.
 - **Phase 5 — quality of life**: all merged (#59–#65).
 - To check on a real phone: automatic backup to a Drive / subfolder (the emulator's picker only allowed the
   storage root), and the onStop timing.
@@ -36,6 +38,27 @@
   AVD `in24` = Android 7.0 x86_64), Rust in ~/.cargo with cargo-ndk 4.1.2.
 - Perf note: initial JS 20.6 KB; `db.ts` helpers used only by lazy screens could move to a lazy module.
 - Local folder is still `~/Projects/train-log`; rename to `~/Projects/iron-notes` later.
+
+## 2026-12-27 — S1 Bugs in the logging flow
+
+- **Nothing typed or open is lost** (Android): the form, the selected set and the editors are saveable; the tab, day
+  and open screens are kept in the saved state (`AppState.save/restore`); `configChanges` for rotation and dark theme.
+- **Editing a set** puts the next set's values aside and brings them back (`endEdit`, both apps). It used to leave
+  the edited set's values, warm-up flag included. The form scrolls into view; Clear has Undo.
+- **Settings overwritten:** logging a program's workout moved the program on in the core, but the app's copy of the
+  settings was stale, so the next settings change moved it back and "Next" repeated. `addToDay` and `reloadSettings`
+  read them again; `delete_routine` ends its program in the core.
+- **One queue for the core** (`Core.queue`): writes land in the order they were made. File work stays on IO.
+- **New day:** back after 3 h or more on another date shows today and closes screens of the old day; a shorter
+  break doesn't, so a workout can run past midnight.
+- **Double taps:** `open` ignores the screen already on top, `addToDay` runs once, `close`/`replaceTop` act only on
+  their own screen.
+- **Rest:** sound and vibration also without the notification; none for an earlier day's sets (`restsAfter`, both
+  apps); ticking off a planned set starts it.
+- **Plans:** `editPlan` changes only the edited field (both apps); `nextPlanned` fills in a differently planned next set.
+- Dates follow the app's language (`I18n.locale`); best set with assistance (`heaviestSet`, both apps).
+- Checked on the emulator (Android 7): calculators, rotation, process kill, edit, double tap, program order,
+  overnight, rest end without notification. Tests: LogFlowTest, log-form.spec.ts, routines/timer/load tests.
 
 ## 2026-12-03 — R1 Remove one exercise from a workout
 

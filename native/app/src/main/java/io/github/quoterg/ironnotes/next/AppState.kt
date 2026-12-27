@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
 enum class Tab(val key: String) { LOG("log"), CALENDAR("calendar"), ROUTINES("routines"), BODY("body"), SETTINGS("settings") }
 
 /** A screen stacked over the tabs (nav.ts `Screen`); more kinds arrive with later milestones. */
-sealed interface Screen {
+sealed interface Screen : java.io.Serializable {
     /** Add an exercise to `date` (the picker: categories → exercises, search). */
     data class Pick(val date: String) : Screen
     /** Log sets of one exercise on one day. */
@@ -48,8 +48,8 @@ sealed interface Screen {
     data object Review : Screen
     /** One body measure (id null: none, closes itself). */
     data class Metric(val id: String?) : Screen
-    /** Create or edit an exercise (id null = new; `date`: a new one from "Add exercise" goes on to log it). */
-    data class EditExercise(val id: String?, val categoryId: String?, val date: String? = null) : Screen
+    /** Create or edit an exercise (id null = new; `date`: a new one from "Add exercise" goes on to log it; `name`: what was searched for). */
+    data class EditExercise(val id: String?, val categoryId: String?, val date: String? = null, val name: String? = null) : Screen
     /** Create or edit a category (id null = new). */
     data class Category(val id: String?) : Screen
     /** Exercises and categories: the picker in manage mode (tap = edit, new exercise / category). */
@@ -60,11 +60,24 @@ sealed interface Screen {
     data class Summary(val date: String) : Screen
 }
 
+/** Screens that log to (or read) one day: they close when the app comes back on a new day. */
+internal fun Screen.isDated(): Boolean = when (this) {
+    is Screen.Pick, is Screen.Exercise, is Screen.Comment, is Screen.Copy, is Screen.SaveWorkout, is Screen.Summary -> true
+    is Screen.EditExercise -> date != null
+    else -> false
+}
+
+/** Away at least this long, coming back on another day starts at today (shorter: a workout past midnight goes on). */
+internal const val NEW_DAY_AFTER_MS = 3 * 3_600_000L
+
+/** Whether coming back to the app should show today: the day changed since it was left, and that was a while ago. */
+internal fun startsNewDay(leftDay: String, today: String, awayMs: Long): Boolean = leftDay != today && awayMs >= NEW_DAY_AFTER_MS
+
 class Toast(val text: String, val actionLabel: String? = null, val action: (() -> Unit)? = null)
 
 /**
  * The app's state (state.ts): settings, the exercise library, the shown day and its sets, the screen
- * stack and the toast. Reads and writes go to the Rust core on Dispatchers.IO; Compose state is only
+ * stack and the toast. Reads and writes go to the Rust core on Core.queue; Compose state is only
  * changed on the main thread. Screens call `run { core -> … }` for writes and then reload what changed.
  */
 class AppState(context: Context, val scope: CoroutineScope) {
@@ -97,6 +110,57 @@ class AppState(context: Context, val scope: CoroutineScope) {
     private var toastJob: Job? = null
 
     private fun core(): IronCore = Core.get(app)
+
+    // ---- Leaving and coming back ----
+
+    /** Today as last seen: read by the date header, so "Today" turns into "Yesterday" after midnight. */
+    var todaySeen by mutableStateOf(today()); private set
+    private var leftAt = 0L
+
+    /** Whether the app is on screen (between onStart and onStop). */
+    var onScreen = true; private set
+
+    /** The app goes to the background. */
+    fun left(now: Long = System.currentTimeMillis()) {
+        onScreen = false
+        leftAt = now
+        todaySeen = today()
+    }
+
+    /** The app comes back: on a new day it shows today, not the day (or the exercise) left open yesterday. */
+    fun returned(now: Long = System.currentTimeMillis()) {
+        onScreen = true
+        val t = today()
+        if (leftAt > 0 && startsNewDay(todaySeen, t, now - leftAt)) {
+            if (stack.any { it.isDated() }) stack.clear()
+            if (ready) loadDay(t) else date = t
+        }
+        todaySeen = t
+    }
+
+    /** What is open, kept by Android while it closes the app for memory (typical during a long rest on an old phone). */
+    fun save(out: android.os.Bundle) {
+        out.putString("tab", tab.name)
+        out.putString("date", date)
+        // Saved while leaving, before onStop on older Androids: the time is now, not the last time it was left.
+        out.putString("today", today())
+        out.putLong("leftAt", System.currentTimeMillis())
+        out.putSerializable("stack", ArrayList(stack))
+    }
+
+    fun restore(from: android.os.Bundle) {
+        // An app update in between may have changed the screens: then it just starts at the log.
+        runCatching {
+            @Suppress("DEPRECATION", "UNCHECKED_CAST")
+            val screens = from.getSerializable("stack") as? ArrayList<Screen> ?: return
+            tab = Tab.valueOf(from.getString("tab") ?: return)
+            date = from.getString("date") ?: return
+            todaySeen = from.getString("today") ?: return
+            leftAt = from.getLong("leftAt")
+            stack.clear()
+            stack.addAll(screens)
+        }
+    }
 
     /** A backup handed over by the web app's "Move to the Android app" (or opened as a file), awaiting the confirm. */
     var incomingBackup by mutableStateOf<String?>(null)
@@ -156,12 +220,12 @@ class AppState(context: Context, val scope: CoroutineScope) {
     fun start(): Job {
         startJob?.cancel()
         return scope.launch {
-            val (s, lib) = withContext(Dispatchers.IO) { core().settings() to core().library() }
+            val (s, lib) = withContext(Core.queue) { core().settings() to core().library() }
             applySettings(s)
             categories = lib.categories.sortedBy { it.order }
             exercises = lib.exercises
             // An existing user (an update, a restore): the first-run card was never seen but isn't for them.
-            if (!seen(HINT_SETUP) && withContext(Dispatchers.IO) { core().hasAnySets() }) markSeen(HINT_SETUP)
+            if (!seen(HINT_SETUP) && withContext(Core.queue) { core().hasAnySets() }) markSeen(HINT_SETUP)
             ready = true
             loadDay(date).join()
         }.also { startJob = it }
@@ -176,36 +240,81 @@ class AppState(context: Context, val scope: CoroutineScope) {
     fun loadDay(d: String) = scope.launch {
         date = d
         if (day?.date != d) day = null
-        val data = withContext(Dispatchers.IO) { core().day(d) }
+        val data = withContext(Core.queue) { core().day(d) }
         if (date == d) day = data
         // Something is logged (by any route — a set, a copied workout, a routine): no first-run card again.
         if (data.sets.isNotEmpty()) markSeen(HINT_SETUP)
     }
 
     fun reloadLibrary() = scope.launch {
-        val lib = withContext(Dispatchers.IO) { core().library() }
+        val lib = withContext(Core.queue) { core().library() }
         categories = lib.categories.sortedBy { it.order }
         exercises = lib.exercises
     }
 
-    fun putSettings(s: Settings) = scope.launch {
-        withContext(Dispatchers.IO) { core().putSettings(s) }
+    /** Shown at once, then written: the next change builds on this one, however slow the phone is. */
+    fun putSettings(s: Settings) {
         applySettings(s)
+        run({ it.putSettings(s) }, { reloadSettings() })
     }
 
-    /** A write (or read) on the core, off the main thread; then `after` on the main thread. Errors → toast. */
-    fun <T> run(work: (IronCore) -> T, onError: () -> Unit = {}, after: (T) -> Unit = {}) = scope.launch {
+    /** After the core changed the settings itself (a program moved on, its routine was deleted). */
+    fun reloadSettings() = run({ it.settings() }) { applySettings(it) }
+
+    /** A write (or read) on the core, off the main thread and in order; then `after` on the main thread. Errors → toast. */
+    fun <T> run(work: (IronCore) -> T, onError: () -> Unit = {}, after: (T) -> Unit = {}) = runOn(Core.queue, work, onError, after)
+
+    /** As [run], for slow file work (a backup to a cloud folder): it doesn't hold up the screens' reads. */
+    fun <T> runFile(work: (IronCore) -> T, onError: () -> Unit = {}, after: (T) -> Unit = {}) = runOn(Dispatchers.IO, work, onError, after)
+
+    private fun <T> runOn(on: kotlinx.coroutines.CoroutineDispatcher, work: (IronCore) -> T, onError: () -> Unit, after: (T) -> Unit) = scope.launch {
         try {
-            val r = withContext(Dispatchers.IO) { work(core()) }
+            val r = withContext(on) { work(core()) }
             after(r)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             onError()
             showToast(e.message ?: e.toString())
         }
     }
 
+    private var adding = false
+
+    /**
+     * Adds a whole workout to `d` (a routine day, a copy) and shows it. Ignored while one is being added, so a
+     * double tap doesn't log it twice. Logging a program's workout moves the program on: the settings are read again.
+     */
+    fun addToDay(d: String, work: (IronCore) -> Unit, after: () -> Unit) {
+        if (adding) return
+        adding = true
+        scope.launch {
+            try {
+                applySettings(withContext(Core.queue) { core().let { work(it); it.settings() } })
+                after()
+                loadDay(d).join()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                showToast(e.message ?: e.toString())
+            } finally {
+                adding = false
+            }
+        }
+    }
+
     fun open(screen: Screen) {
-        stack.add(screen)
+        if (stack.lastOrNull() != screen) stack.add(screen) // a double tap opens it once
+    }
+
+    /** `to` instead of `from`, if that is still the open screen (the user may have gone back meanwhile). */
+    fun replaceTop(from: Screen, to: Screen) {
+        if (stack.lastOrNull() == from) stack[stack.lastIndex] = to
+    }
+
+    /** Closes `screen` after its work is done, if it is still the open one. */
+    fun close(screen: Screen?) {
+        if (screen != null && stack.lastOrNull() == screen) back()
     }
 
     /** Back: the top screen, else false (the system closes the app). */

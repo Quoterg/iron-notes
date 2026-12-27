@@ -53,7 +53,7 @@ private fun addMonths(month: String, n: Int): String {
     return isoDate(c).substring(0, 7)
 }
 
-internal fun AppState.locale(): Locale = if (i18n.lang == "sv") Locale("sv", "SE") else Locale.getDefault()
+internal fun AppState.locale(): Locale = i18n.locale
 
 /** The Calendar tab (Calendar.tsx): a month of workouts, a dot per category trained; tap a day to open it in the log. */
 @Composable

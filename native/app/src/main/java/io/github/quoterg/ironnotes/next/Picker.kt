@@ -1,5 +1,6 @@
 package io.github.quoterg.ironnotes.next
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -58,6 +59,8 @@ private sealed interface Item {
 fun PickerScreen(state: AppState, date: String, manage: Boolean = false) {
     var q by rememberSaveable { mutableStateOf("") }
     var cat by rememberSaveable { mutableStateOf<String?>(null) }
+    // Back from a category's exercises goes to the categories, not out of the picker.
+    BackHandler(enabled = cat != null && q.isBlank() && state.incomingBackup == null) { cat = null }
     val exercises = state.exercises
     // Saved workouts are offered when logging a day (not when managing).
     val logging = !manage
@@ -85,7 +88,7 @@ fun PickerScreen(state: AppState, date: String, manage: Boolean = false) {
         }
     }
     val sorted = remember(state.categories) { state.categories.sortedBy { it.order } }
-    val collator = remember(lang) { java.text.Collator.getInstance(if (lang == "sv") Locale("sv", "SE") else Locale.getDefault()) }
+    val collator = remember(lang) { java.text.Collator.getInstance(state.i18n.locale) }
 
     val query = fold(q.trim())
     val selected = cat?.let { state.catById[it] }
@@ -165,9 +168,8 @@ fun PickerScreen(state: AppState, date: String, manage: Boolean = false) {
                         Modifier.fillMaxWidth().heightIn(min = 48.dp)
                             .clickable(role = Role.Button) {
                                 val name = item.d.name
-                                state.run({ it.logRoutineDay(item.r.id, item.d.id, date) }) {
-                                    state.back()
-                                    state.loadDay(date)
+                                state.addToDay(date, { it.logRoutineDay(item.r.id, item.d.id, date) }) {
+                                    state.close(Screen.Pick(date))
                                     state.showToast(state.t("workoutAdded", "name" to name))
                                 }
                             }
@@ -189,8 +191,7 @@ fun PickerScreen(state: AppState, date: String, manage: Boolean = false) {
                                     state.open(Screen.EditExercise(item.e.id, null))
                                 } else {
                                     // The web replaces the picker with the exercise's screen.
-                                    state.back()
-                                    state.open(Screen.Exercise(item.e.id, date))
+                                    state.replaceTop(Screen.Pick(date), Screen.Exercise(item.e.id, date))
                                 }
                             }.padding(vertical = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
@@ -216,7 +217,7 @@ fun PickerScreen(state: AppState, date: String, manage: Boolean = false) {
                 Actions(Modifier.padding(horizontal = 16.dp)) {
                     Btn(
                         "+ ${state.t("newExercise")}",
-                        { state.open(Screen.EditExercise(null, selected?.id, if (manage) null else date)) },
+                        { state.open(Screen.EditExercise(null, selected?.id, if (manage) null else date, q.trim().ifEmpty { null })) },
                         kind = BtnKind.PRIMARY,
                     )
                     if (manage && query.isEmpty()) {

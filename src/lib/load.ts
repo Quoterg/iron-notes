@@ -59,3 +59,9 @@ export function withRealLoad(sets: readonly WorkoutSet[], t: LoadType, bwAt: (da
 /** Whether a body-weight load type is missing its body weight (the screen shows a hint). */
 export const needsBodyWeight = (t: LoadType, bwAt: (date: string) => number | undefined, date: string): boolean =>
   usesBodyWeight(t) && bwAt(date) == null;
+
+/** The heaviest set (with the most reps); with an assistance machine the least help is the heaviest. */
+export function heaviestSet(sets: readonly WorkoutSet[], load: LoadType): WorkoutSet | undefined {
+  const sign = load === 'assisted' ? -1 : 1;
+  return sets.filter((s) => s.weight != null).sort((a, b) => sign * (b.weight! - a.weight!) || (b.reps ?? 0) - (a.reps ?? 0))[0];
+}

@@ -56,7 +56,7 @@ fun SaveWorkoutScreen(state: AppState, date: String) {
                         state.run({ it.saveWorkout(date, n, target, state.t("myWorkouts")) }, onError = { saving = false }) { routine ->
                             RoutineStore.put(routine)
                             state.showToast(state.t("workoutSaved", "name" to n))
-                            state.back()
+                            state.close(Screen.SaveWorkout(date))
                         }
                     }
                 },

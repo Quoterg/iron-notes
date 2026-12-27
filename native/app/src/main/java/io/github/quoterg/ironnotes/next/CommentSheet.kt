@@ -1,5 +1,6 @@
 package io.github.quoterg.ironnotes.next
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,8 +16,9 @@ import androidx.compose.ui.unit.dp
 /** The workout comment of a day (CommentSheet.tsx). */
 @Composable
 fun CommentScreen(state: AppState, date: String) {
-    var text by remember(date) { mutableStateOf<String?>(null) }
+    var text by rememberSaveable(date) { mutableStateOf<String?>(null) }
     LaunchedEffect(date) {
+        if (text != null) return@LaunchedEffect // typed before the app was closed
         val d = state.day
         if (d?.date == date) {
             text = d.comment.orEmpty()
@@ -26,7 +28,7 @@ fun CommentScreen(state: AppState, date: String) {
     }
     fun save(value: String) = state.run({ core -> core.putComment(date, value) }) {
         state.loadDay(state.date)
-        state.back()
+        state.close(Screen.Comment(date))
     }
 
     Sheet("${state.t("workoutComment")} · ${state.i18n.dayLabel(date)}", { state.back() }, state.t("back")) {

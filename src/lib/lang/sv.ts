@@ -56,6 +56,7 @@ const strings: Record<Key, string> = {
   save: 'Spara',
   update: 'Uppdatera',
   clear: 'Rensa',
+  cleared: 'Rensat',
   delete: 'Radera',
   cancel: 'Avbryt',
   setDone: 'Set klart',

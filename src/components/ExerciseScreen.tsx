@@ -2,7 +2,7 @@
 // (Update/Delete when a set is selected), the day's sets with record marks, and last time's sets.
 import { plateConfig, platesPerSide, roundsToPlates, snapperFor } from '../lib/tools';
 import { loadOf, needsBodyWeight, usesBodyWeight, withRealLoad } from '../lib/load';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fillEmpty, fmtTime, isoDate, oneRM, parseIso, previousWorkout, recordIds, round, uid } from '../lib/calc';
 import { MAX_RIR, setEffective } from '../lib/effective';
 import { DORIAN_TOP, dorianTargets, tooSoon, warmups, type Target } from '../lib/targets';
@@ -14,12 +14,12 @@ import { bestForRange, cycleWeek, lastFirstSet, lyleTarget, repRange, RUN_UP } f
 import { setsBetween } from '../lib/db';
 import { catName, exName, type Key, locale, t } from '../lib/i18n';
 import { fieldsOf, type Exercise, type RoutineDay, type Settings, type WorkoutSet } from '../lib/model';
-import { restFor, startTimer } from '../lib/timer';
+import { restFor, restsAfter, startTimer } from '../lib/timer';
 import { dFromUser, defaultIncrement, dToUser, num, setText, weight as fmtWeight, wFromUser, wToUser } from '../lib/units';
 import { groupColors, groupMembers, groupOf, nextInGroup } from '../lib/groups';
 import { open, replaceTop } from '../nav';
 import { allSetsOf, bodyWeights, catById, date as shownDate, daySets, exById, exercises, loadRecords, nextOrder, records, removeSet, saveExercise, saveSet, setsVersion, settings, toast } from '../state';
-import { isDone } from '../lib/routines';
+import { isDone, nextPlanned } from '../lib/routines';
 import { Graph, History, Records } from './ExerciseProgress';
 import { Dot, Trophy } from './icons';
 import { Sheet } from './Sheet';
@@ -111,7 +111,17 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
   const [all, setAll] = useState<WorkoutSet[] | null>(null);
   const [form, setForm] = useState<Form>(EMPTY);
   const [sel, setSel] = useState<string | null>(null);
+  /** What was typed for the next set, put aside while a logged one is edited. */
+  const [aside, setAside] = useState<Form | null>(null);
   const [showComment, setShowComment] = useState(false);
+  const busy = useRef(false);
+  const selNow = useRef(sel);
+  selNow.current = sel;
+  const formEl = useRef<HTMLFormElement>(null);
+  // A set tapped further down opens in the form: scrolled to, or nothing seemed to happen.
+  useEffect(() => {
+    if (sel) formEl.current?.scrollIntoView({ block: 'nearest' });
+  }, [sel]);
   const [tab, setTab] = useState<Tab>('track');
   const ver = setsVersion.value;
   const keepOn = settings.value.keepScreenOn;
@@ -289,13 +299,48 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
   let effToday = 0;
   if (hasReps) for (const e of effOf.values()) effToday += e.n;
 
+  /**
+   * The set being edited is done with (updated, deleted or tapped again): the form shows the next set again.
+   * Leaving the edited set's values there logged the next set as, say, a warm-up with its reps after failure.
+   */
+  function endEdit() {
+    setSel(null);
+    if (aside) setForm(aside);
+    setAside(null);
+    setShowComment(!!aside?.comment);
+  }
+
+  /** Undo of Clear and of a copied set. A logged set opened meanwhile keeps its own values: these are the next set's. */
+  function putBack(before: Form) {
+    if (selNow.current) return setAside(before);
+    setForm(before);
+    setShowComment(!!before.comment);
+  }
+
+  /** Rest starts after a set done now, not when an earlier workout is filled in afterwards. */
+  const rest = () => {
+    if (st.autoTimer && restsAfter(date)) startTimer(restFor(ex, catById.value.get(ex!.categoryId), st.rest), st.timerSound, !!st.restNotify);
+  };
+
+  /** A double tap on Save logs one set. */
   async function save() {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await saveOne();
+    } finally {
+      busy.current = false;
+    }
+  }
+
+  async function saveOne() {
     if (!values || !ex || !all) return;
     const comment = form.comment.trim() || undefined;
     if (selected) {
       // Editing a planned set means it was done.
       await saveSet(selected.planned ? { ...selected, ...values, comment, planned: undefined, done: true, at: selected.at ?? Date.now() } : { ...selected, ...values, comment });
-      setSel(null);
+      endEdit();
+      return;
     } else {
       // A routine's next planned set is filled in (and done); otherwise a new set.
       const s: WorkoutSet = planned
@@ -308,11 +353,14 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
       // Dorian HIT: after a working set the form moves on to the next set's target (a reverse pyramid's
       // back-off set is lighter); reps after failure never carry over.
       const next = dorian && !s.warmup ? snapT(adjust(targets[workingDone + 1])) : undefined;
-      if (next) setForm((f) => ({ ...f, ...toForm(seedOf(next), st), comment: f.comment, after: '' }));
+      // A routine's next set, when it is planned differently from this one.
+      const plan = !next && planned ? nextPlanned(planned, today) : undefined;
+      if (plan) setForm((f) => ({ ...fillEmpty(toForm(plan, st), f, ['weight', 'reps', 'distance', 'min', 'sec']), rir: lyle ? '' : f.rir, comment: f.comment, after: '' }));
+      else if (next) setForm((f) => ({ ...f, ...toForm(seedOf(next), st), comment: f.comment, after: '' }));
       else setForm((f) => ({ ...f, after: '', rir: lyle ? '' : f.rir }));
       // In a superset: on to the next exercise; rest only after the round's last one.
       const step = nextInGroup(members, id);
-      if (st.autoTimer && (!step || step.endOfRound)) startTimer(restFor(ex, catById.value.get(ex.categoryId), st.rest), st.timerSound, !!st.restNotify);
+      if (!step || step.endOfRound) rest();
       if (step) {
         replaceTop({ kind: 'exercise', id: step.next, date });
         return;
@@ -322,24 +370,43 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
     setShowComment(false);
   }
 
+  /** Ticking off a planned set is doing it: rest starts as after Save, in a superset after the round's last one. */
+  function ticked(s: WorkoutSet) {
+    const step = nextInGroup(members, id);
+    if (!step || step.endOfRound) rest();
+    // And an untouched form moves on to the next planned set, or Save would log this one's numbers again.
+    const seed = toForm(s, st);
+    const untouched = !form.comment && !form.after && (['weight', 'reps', 'distance', 'min', 'sec'] as const).every((k) => form[k] === seed[k]);
+    const plan = !selected && s.id === planned?.id && untouched ? nextPlanned(s, today) : undefined;
+    if (plan) setForm((f) => ({ ...fillEmpty(toForm(plan, st), f, ['weight', 'reps', 'distance', 'min', 'sec']), rir: lyle ? '' : f.rir }));
+  }
+
   async function clearOrDelete() {
     if (selected) {
       const gone = selected;
       await removeSet(gone);
-      setSel(null);
-      setForm((f) => ({ ...f, comment: '' }));
+      endEdit();
       // As deleting a workout: the set comes back as stored (same id, so order and records hold).
       toast(t('setDeleted'), { label: t('undo'), run: () => void saveSet(gone) });
-    } else setForm(EMPTY);
+    } else {
+      // Clear sits right beside Save: what was typed comes back with Undo.
+      const before = form;
+      setForm(EMPTY);
+      setShowComment(false);
+      if (Object.values(before).some(Boolean))
+        toast(t('cleared'), {
+          label: t('undo'),
+          run: () => putBack(before),
+        });
+    }
   }
 
   function select(s: WorkoutSet) {
     if (sel === s.id) {
-      setSel(null);
-      setForm((f) => ({ ...f, comment: '' }));
-      setShowComment(false);
+      endEdit();
       return;
     }
+    if (!selected) setAside(form); // from one edited set to another: still the first one's
     setSel(s.id);
     setForm(toForm(s, st, true));
     setShowComment(!!s.comment);
@@ -517,7 +584,8 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
               </div>
             )}
             <form
-              class="card"
+              ref={formEl}
+              class="card log-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 void save();
@@ -613,6 +681,7 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
                             // Shown at once: the box mustn't snap back while the write is in flight (slow phones).
                             setAll((a) => a && a.map((x) => (x.id === s.id ? next : x)));
                             void saveSet(next);
+                            if (next.done && s.planned) ticked(s);
                           }}
                         />
                       )}
@@ -651,11 +720,13 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
                           // Copies the set into the form to log it again; what was typed comes back with Undo.
                           // As a seed (`own` false): a warm-up copies as a working set, and Lyle mode never
                           // prefills RIR.
-                          const before = form;
+                          const before = aside ?? form;
                           setSel(null);
+                          setAside(null);
                           const seeded = toForm(s, st);
-                          setForm((f) => ({ ...seeded, rir: lyle ? '' : seeded.rir, comment: f.comment }));
-                          toast(t('setCopied'), { label: t('undo'), run: () => setForm(before) });
+                          setForm({ ...seeded, rir: lyle ? '' : seeded.rir, comment: before.comment });
+                          setShowComment(!!before.comment);
+                          toast(t('setCopied'), { label: t('undo'), run: () => putBack(before) });
                         }}
                       >
                         <span>

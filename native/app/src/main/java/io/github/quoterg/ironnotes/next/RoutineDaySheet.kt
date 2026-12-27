@@ -1,5 +1,6 @@
 package io.github.quoterg.ironnotes.next
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -91,6 +92,20 @@ fun I18n.planSummary(sets: List<PlannedSet>, ex: Exercise, st: Settings): String
     return parts.joinToString(" · ")
 }
 
+/**
+ * routines.ts `editPlan`: the plan with `n` sets and only the edited fields changed, so sets planned with different
+ * values ("80 kg × 8, 85 kg × 6") keep them; an added set copies the last one.
+ */
+internal fun editPlan(sets: List<PlannedSet>, n: Int, edited: Set<Field>, one: PlannedSet): List<PlannedSet> = List(n) { i ->
+    val s = sets.getOrNull(i) ?: sets.lastOrNull() ?: PlannedSet(null, null, null, null)
+    PlannedSet(
+        weight = if (Field.WEIGHT in edited) one.weight else s.weight,
+        reps = if (Field.REPS in edited) one.reps else s.reps,
+        distance = if (Field.DISTANCE in edited) one.distance else s.distance,
+        time = if (Field.TIME in edited) one.time else s.time,
+    )
+}
+
 private fun parseNum(v: String): Double? = v.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0 && it.isFinite() }
 
 private fun fold(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase()
@@ -104,30 +119,47 @@ private fun fold(s: String): String = Normalizer.normalize(s, Normalizer.Form.NF
 fun RoutineDayScreen(state: AppState, routineId: String, dayId: String?) {
     LaunchedEffect(Unit) { if (RoutineStore.list == null) RoutineStore.load(state) }
     val r = RoutineStore.list?.firstOrNull { it.id == routineId }
-    val newDayId = remember { newId() }
+    val newDayId = rememberSaveable { newId() }
     val id = dayId ?: newDayId
     val day: RoutineDay? = r?.let { rr -> rr.days.firstOrNull { it.id == id } ?: if (dayId == null) RoutineDay(id, state.t("dayN", "n" to rr.days.size + 1), emptyList()) else null }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    var name by remember(day?.id, day?.name) { mutableStateOf(day?.name ?: "") }
+    var name by rememberSaveable(day?.id) { mutableStateOf(day?.name ?: "") }
+    var deleted by remember { mutableStateOf(false) }
 
     if (r == null || day == null) {
         Sheet(state.t("routines"), { state.back() }, state.t("back")) { SheetBody { } }
         return
     }
     val st = state.settings
-    fun saveDay(next: RoutineDay) {
-        val days = if (r.days.any { it.id == id }) r.days.map { if (it.id == id) next else it } else r.days + next
-        RoutineStore.save(state, r.copy(days = days))
+    /** Changes the day as it is now, not as it was drawn: a value typed just before a move or a tap still lands. */
+    fun change(f: (RoutineDay) -> RoutineDay) {
+        val now = RoutineStore.list?.firstOrNull { it.id == routineId } ?: return
+        if (deleted) return
+        val at = now.days.firstOrNull { it.id == id }
+        if (at == null && dayId != null) return
+        val next = f(at ?: day)
+        if (next == at) return
+        RoutineStore.save(state, now.copy(days = if (at != null) now.days.map { if (it.id == id) next else it } else now.days + next))
     }
-    fun setItems(items: List<RoutineItem>) = saveDay(day.copy(items = items))
+    fun setItems(f: (List<RoutineItem>) -> List<RoutineItem>) = change { it.copy(items = f(it.items)) }
+    fun move(exerciseId: String, by: Int) = setItems { list ->
+        val i = list.indexOfFirst { it.exerciseId == exerciseId }
+        if (i < 0 || i + by !in list.indices) list else list.toMutableList().also { java.util.Collections.swap(it, i, i + by) }
+    }
+    // The name saves itself shortly after typing and when leaving, as the sets do.
+    val saveName by rememberUpdatedState { if (name.isNotBlank() && name.trim() != day.name) change { it.copy(name = name.trim()) } }
+    LaunchedEffect(name) { delay(600); saveName() }
+    DisposableEffect(Unit) { onDispose { saveName() } }
 
     if (picking) {
+        // Back from the list goes to the routine day, not out of it.
+        BackHandler(enabled = state.incomingBackup == null) { picking = false }
         ExercisePickList(state, onBack = { picking = false }) { ex ->
             picking = false
             if (day.items.none { it.exerciseId == ex.id }) {
-                setItems(day.items + RoutineItem(ex.id, defaultPlan(ex), null))
+                setItems { it + RoutineItem(ex.id, defaultPlan(ex), null) }
                 editing = ex.id
             }
         }
@@ -138,9 +170,6 @@ fun RoutineDayScreen(state: AppState, routineId: String, dayId: String?) {
         SheetBody {
             Txt(state.t("dayName"), muted = true, small = true)
             Field(name, { name = it }, state.t("dayName"), Modifier.fillMaxWidth())
-            if (name.isNotBlank() && name.trim() != day.name) {
-                Actions { Btn(state.t("save"), { saveDay(day.copy(name = name.trim())) }, kind = BtnKind.PRIMARY, small = true) }
-            }
 
             if (day.items.isEmpty()) Txt(state.t("emptyRoutineDay"), Modifier.fillMaxWidth().padding(vertical = 12.dp), muted = true)
             day.items.forEachIndexed { i, item ->
@@ -159,21 +188,17 @@ fun RoutineDayScreen(state: AppState, routineId: String, dayId: String?) {
                             Dot(state.catById[ex.categoryId]?.color)
                             Txt(exName, Modifier.weight(1f).semantics { heading() }, bold = true, size = 17.sp)
                         }
-                        IconBtn("↑", "${state.t("moveUp")}: $exName", {
-                            setItems(day.items.toMutableList().also { java.util.Collections.swap(it, i, i - 1) })
-                        }, small = true, enabled = i > 0)
-                        IconBtn("↓", "${state.t("moveDown")}: $exName", {
-                            setItems(day.items.toMutableList().also { java.util.Collections.swap(it, i, i + 1) })
-                        }, small = true, enabled = i < day.items.size - 1)
+                        IconBtn("↑", "${state.t("moveUp")}: $exName", { move(item.exerciseId, -1) }, small = true, enabled = i > 0)
+                        IconBtn("↓", "${state.t("moveDown")}: $exName", { move(item.exerciseId, 1) }, small = true, enabled = i < day.items.size - 1)
                     }
                     Txt(remember(item.sets, ex, st, state.i18n.lang) { state.i18n.planSummary(item.sets, ex, st) }, muted = true, small = true)
                     if (open) {
                         PlanEditor(
                             state, ex, item.sets,
-                            onChange = { sets -> setItems(day.items.map { if (it.exerciseId == item.exerciseId) it.copy(sets = sets) else it }) },
+                            onChange = { f -> setItems { list -> list.map { if (it.exerciseId == item.exerciseId) it.copy(sets = f(it.sets)) else it } } },
                             onRemove = {
                                 editing = null
-                                setItems(day.items.filter { it.exerciseId != item.exerciseId })
+                                setItems { list -> list.filter { it.exerciseId != item.exerciseId } }
                             },
                         )
                     }
@@ -182,7 +207,10 @@ fun RoutineDayScreen(state: AppState, routineId: String, dayId: String?) {
 
             if (confirmDelete) {
                 ConfirmCard(state, state.t("deleteDayQ"), state.t("deleteDay"), {
-                    RoutineStore.save(state, r.copy(days = r.days.filter { it.id != id }))
+                    RoutineStore.list?.firstOrNull { it.id == routineId }?.let { now ->
+                        RoutineStore.save(state, now.copy(days = now.days.filter { it.id != id }))
+                    }
+                    deleted = true
                     state.back()
                 }, { confirmDelete = false })
             } else {
@@ -203,9 +231,9 @@ fun RoutineDayScreen(state: AppState, routineId: String, dayId: String?) {
     }
 }
 
-/** Same values for every set: count, reps, weight / distance / time (whatever the type records). Saved shortly after typing. */
+/** The number of sets, and reps, weight / distance / time (whatever the type records) for all of them. Saved shortly after typing. */
 @Composable
-private fun PlanEditor(state: AppState, ex: Exercise, sets: List<PlannedSet>, onChange: (List<PlannedSet>) -> Unit, onRemove: () -> Unit) {
+private fun PlanEditor(state: AppState, ex: Exercise, sets: List<PlannedSet>, onChange: ((List<PlannedSet>) -> List<PlannedSet>) -> Unit, onRemove: () -> Unit) {
     val st = state.settings
     val f = fieldsOf(ex.kind)
     val p = sets.firstOrNull()
@@ -216,18 +244,26 @@ private fun PlanEditor(state: AppState, ex: Exercise, sets: List<PlannedSet>, on
     var min by remember { mutableStateOf(p?.time?.let { num(it / 60, 2) } ?: "") }
     var rev by remember { mutableStateOf(0) }
     var pending by remember { mutableStateOf(false) }
-    fun touch() { rev++; pending = true }
+    val edited = remember { mutableSetOf<Field>() }
+    var base by remember { mutableStateOf(sets.ifEmpty { listOf(PlannedSet(null, null, null, null)) }) }
+    fun touch(k: Field?) { rev++; pending = true; if (k != null) edited += k }
 
     val commit by rememberUpdatedState {
         pending = false
-        val n = Math.min(20, Math.max(1, Math.round(parseNum(count) ?: 1.0).toInt()))
+        // An empty count is one being typed: the number of sets stays until there is a new one.
+        val n = parseNum(count)?.let { Math.min(20, Math.max(1, Math.round(it).toInt())) }
         val one = PlannedSet(
             weight = if (Field.WEIGHT in f) parseNum(w)?.let { wFromUser(it, st.unit) } else null,
             reps = if (Field.REPS in f) parseNum(reps)?.let { Math.round(it).toDouble() } else null,
             distance = if (Field.DISTANCE in f) parseNum(dist)?.let { dFromUser(it, st.dist) } else null,
             time = if (Field.TIME in f) parseNum(min)?.let { Math.round(it * 60).toDouble() } else null,
         )
-        onChange(List(n) { one.copy() })
+        val fields = edited.toSet()
+        edited.clear()
+        // From the sets as they were when the editor opened: a count passed through on the way (3, 1, 12) loses none.
+        base = editPlan(base, base.size, fields, one)
+        val from = base
+        onChange { editPlan(from, n ?: it.size, emptySet(), one) }
     }
     LaunchedEffect(rev) {
         if (rev > 0) {
@@ -238,17 +274,17 @@ private fun PlanEditor(state: AppState, ex: Exercise, sets: List<PlannedSet>, on
     DisposableEffect(Unit) { onDispose { if (pending) commit() } }
 
     @Composable
-    fun labelled(label: String, value: String, onValue: (String) -> Unit) {
+    fun labelled(label: String, value: String, k: Field?, onValue: (String) -> Unit) {
         androidx.compose.foundation.layout.Column(Modifier.padding(top = 8.dp)) {
             Txt(label, muted = true, small = true)
-            Field(value, { onValue(it); touch() }, label, Modifier.fillMaxWidth(), number = true)
+            Field(value, { onValue(it); touch(k) }, label, Modifier.fillMaxWidth(), number = true)
         }
     }
-    labelled(state.t("setsCount"), count) { count = it }
-    if (Field.REPS in f) labelled(state.t("repsPlan"), reps) { reps = it }
-    if (Field.WEIGHT in f) labelled(state.t("weightPlan", "unit" to unitLabel(st.unit)), w) { w = it }
-    if (Field.DISTANCE in f) labelled(state.t("distancePlan", "unit" to distLabel(st.dist)), dist) { dist = it }
-    if (Field.TIME in f) labelled(state.t("timePlan"), min) { min = it }
+    labelled(state.t("setsCount"), count, null) { count = it }
+    if (Field.REPS in f) labelled(state.t("repsPlan"), reps, Field.REPS) { reps = it }
+    if (Field.WEIGHT in f) labelled(state.t("weightPlan", "unit" to unitLabel(st.unit)), w, Field.WEIGHT) { w = it }
+    if (Field.DISTANCE in f) labelled(state.t("distancePlan", "unit" to distLabel(st.dist)), dist, Field.DISTANCE) { dist = it }
+    if (Field.TIME in f) labelled(state.t("timePlan"), min, Field.TIME) { min = it }
     Actions { Btn(state.t("removeFromDay"), { pending = false; onRemove() }, kind = BtnKind.DANGER, small = true) }
 }
 
@@ -265,7 +301,7 @@ private fun ExercisePickList(state: AppState, onBack: () -> Unit, onPick: (Exerc
     val lang = state.i18n.lang
     val rows = remember(state.exercises, state.categories, lang, q) {
         val query = fold(q.trim()).split(Regex("\\s+")).filter { it.isNotEmpty() }
-        val collator = java.text.Collator.getInstance(if (lang == "sv") java.util.Locale("sv", "SE") else java.util.Locale.getDefault())
+        val collator = java.text.Collator.getInstance(state.i18n.locale)
         val byCat = state.exercises.groupBy { it.categoryId }
         buildList<PickRow> {
             for (c in state.categories) {

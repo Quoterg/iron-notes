@@ -118,9 +118,8 @@ internal fun Readiness(state: AppState, ex: Exercise, guide: io.github.quoterg.i
                 )
                 if (dorian && swap != null && program != null) {
                     Btn(state.t("logInstead", "day" to swap.name), {
-                        state.run({ it.logRoutineDay(program.routineId, swap.id, date) }) {
-                            state.loadDay(date)
-                            state.back()
+                        state.addToDay(date, { it.logRoutineDay(program.routineId, swap.id, date) }) {
+                            state.close(Screen.Exercise(ex.id, date))
                         }
                     }, small = true)
                 }

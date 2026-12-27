@@ -52,6 +52,13 @@ import kotlinx.coroutines.delay
 fun restFor(ex: Exercise?, cat: Category?, settings: Settings): Double = ex?.rest ?: cat?.rest ?: settings.rest
 
 /**
+ * Whether a set logged for `date` was just done, so rest starts: today's, or yesterday's in a workout that runs past
+ * midnight. Not when an earlier day's workout is filled in afterwards.
+ */
+internal fun restsAfter(date: String, today: String = today(), hour: Int = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)): Boolean =
+    date == today || (hour < 4 && date == io.github.quoterg.ironnotes.core.addDays(today, -1))
+
+/**
  * The rest timer (timer.ts): one at a time, counted from a stored end time (`SystemClock.elapsedRealtime`,
  * so it stays right when the phone sleeps). An exact alarm posts a notification when it ends, which works
  * with the screen off; the bar (RestTimerBar) only ticks while it is on screen. The timer is also kept in
@@ -107,6 +114,19 @@ class RestTimer private constructor(context: Context) {
         clearNotification()
         endsAt = 0
         forget()
+    }
+
+    /**
+     * Rest just ended with the app on screen: without a notification (switched off, or not allowed) the phone itself
+     * vibrates and, if the setting says so, plays the sound — else "Sound when rest is over" was silent.
+     */
+    fun signalEnd() {
+        if (alarmSet && granted()) return // the notification does both
+        runCatching {
+            @Suppress("DEPRECATION")
+            app.getSystemService(android.os.Vibrator::class.java)?.vibrate(VIBRATION, -1)
+            if (sound) android.media.RingtoneManager.getRingtone(app, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION))?.play()
+        }
     }
 
     /** "Rest over" has been shown long enough: the bar goes, a posted notification stays. */
@@ -278,9 +298,11 @@ fun RestTimerBar(state: AppState, timer: RestTimer, modifier: Modifier = Modifie
     if (endsAt == 0L) return
     var left by remember(endsAt) { mutableIntStateOf(secondsLeft(endsAt)) }
     LaunchedEffect(endsAt) {
+        var running = endsAt > SystemClock.elapsedRealtime() // not for one that ended while the app was closed
         while (true) {
             val r = endsAt - SystemClock.elapsedRealtime()
             left = secondsLeft(endsAt)
+            if (running && left <= 0) { running = false; if (state.onScreen) timer.signalEnd() }
             if (left <= -5) { timer.dismissBar(); break }
             // Sleep until the displayed second changes.
             delay(maxOf(20L, r - (left - 1) * 1000L + 1))

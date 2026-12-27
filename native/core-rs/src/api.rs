@@ -1029,7 +1029,16 @@ impl IronCore {
         self.with(|s| s.put_routine(&r))
     }
     pub fn delete_routine(&self, id: String) -> R<()> {
-        self.with(|s| s.delete_routine(&id))
+        self.with(|s| {
+            s.delete_routine(&id)?;
+            // workout.ts `removeRoutine`: a program whose routine is gone ends (it would show "Next: …" of nothing).
+            let mut st = s.settings()?;
+            if st.program.as_ref().is_some_and(|p| p.routine_id == id) {
+                st.program = None;
+                s.put_settings(&st)?;
+            }
+            Ok(())
+        })
     }
     pub fn metrics(&self) -> R<Vec<BodyMetric>> {
         self.with(|s| s.metrics())
@@ -2104,6 +2113,19 @@ mod tests {
             st.mode = TrainingMode::Lyle;
         });
         assert_eq!(swap(&core), None); // Dorian only
+    }
+
+    #[test]
+    fn deleting_the_programs_routine_ends_the_program() {
+        let core = IronCore::in_memory().unwrap();
+        let routine = |id: &str| Routine { id: id.into(), name: id.into(), order: 1.0, days: vec![] };
+        core.put_routine(routine("mine")).unwrap();
+        core.put_routine(routine("other")).unwrap();
+        mode(&core, |st| st.program = Some(ProgramSettings { routine_id: "mine".into(), last_day_id: None, weekdays: None }));
+        core.delete_routine("other".into()).unwrap();
+        assert!(core.settings().unwrap().program.is_some());
+        core.delete_routine("mine".into()).unwrap();
+        assert!(core.settings().unwrap().program.is_none());
     }
 
     #[test]

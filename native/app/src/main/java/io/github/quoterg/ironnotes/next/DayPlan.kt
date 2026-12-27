@@ -75,8 +75,7 @@ fun DayPlan(state: AppState) {
             Btn(
                 state.t("nextWorkout", "day" to n.name, "routine" to (routine?.name ?: "")),
                 {
-                    state.run({ it.logRoutineDay(program.routineId, n.id, date) }) {
-                        state.loadDay(date)
+                    state.addToDay(date, { it.logRoutineDay(program.routineId, n.id, date) }) {
                         state.showToast(state.t("routineLogged"))
                     }
                 },

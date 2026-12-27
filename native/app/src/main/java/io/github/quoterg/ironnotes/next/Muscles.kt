@@ -81,7 +81,7 @@ fun MusclesScreen(state: AppState) {
             val byMuscle = d.rows.associateBy { it.muscle }
             val trained = d.rows.filter { it.trained }
             fun toggle(m: MuscleId) { sel = if (sel == m) null else m }
-            val locale = if (state.i18n.lang == "sv") Locale("sv", "SE") else Locale.getDefault()
+            val locale = state.i18n.locale
             val dayName = { date: String -> java.text.SimpleDateFormat("EEE", locale).format(parseIso(date).time) }
 
             Card {
@@ -195,7 +195,7 @@ private fun History(state: AppState, r: MuscleRow) {
 private fun Drill(state: AppState, d: MuscleDrill) {
     val p = LocalPalette.current
     val shape = RoundedCornerShape(12.dp)
-    val locale = if (state.i18n.lang == "sv") Locale("sv", "SE") else Locale.getDefault()
+    val locale = state.i18n.locale
     val train = remember(d, state.i18n.lang) {
         val collator = Collator.getInstance(locale)
         val cmp = Comparator<Pair<MuscleSuggestion, String>> { a, b ->

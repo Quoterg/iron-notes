@@ -207,7 +207,7 @@ private fun BodyChart(state: AppState, title: String, dates: List<String>, value
     var size by remember { mutableStateOf(IntSize.Zero) }
     var active by remember(dates, values) { mutableStateOf<Int?>(null) }
     val lang = state.i18n.lang
-    val locale = remember(lang) { if (lang == "sv") Locale("sv", "SE") else Locale.getDefault() }
+    val locale = remember(lang) { state.i18n.locale }
     val tz = remember { java.util.TimeZone.getTimeZone("UTC") }
     val shortFmt = remember(locale) { SimpleDateFormat("d MMM", locale).apply { timeZone = tz } }
     val longFmt = remember(locale) { SimpleDateFormat("d MMM yyyy", locale).apply { timeZone = tz } }

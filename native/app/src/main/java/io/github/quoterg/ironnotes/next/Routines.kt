@@ -44,7 +44,8 @@ object RoutineStore {
 
     fun remove(state: AppState, id: String) {
         list = list?.filter { it.id != id }
-        state.run({ it.deleteRoutine(id) })
+        // It may have been the program: the core ends that too.
+        state.run({ it.deleteRoutine(id) }) { state.reloadSettings() }
     }
 
     /** Replaces or adds a routine the core already stored (save_workout, start_program). */

@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) pending = backupUri(intent)
         setContent {
             val scope = rememberCoroutineScope()
-            val state = remember { AppState(this, scope).also { this.state = it } }
+            val state = remember { AppState(this, scope).also { s -> savedInstanceState?.getBundle(OPEN)?.let(s::restore); s.returned(); this.state = s } }
             // The database opens off the main thread after the first frame (the window background and
             // the bars show at once).
             LaunchedEffect(Unit) {
@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
             }
             val night = state.theme.night
             // The bars' icon colours follow the chosen theme (Auto: the system's).
-            LaunchedEffect(night) {
+            LaunchedEffect(night, androidx.compose.foundation.isSystemInDarkTheme()) {
                 when (night) {
                     null -> enableEdgeToEdge()
                     true -> enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
@@ -48,9 +48,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        state?.returned()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        state?.let { s -> outState.putBundle(OPEN, Bundle().also(s::save)) }
+    }
+
     /** Leaving the app after using it: the automatic backup, if a folder is chosen and one is due (Q5). */
     override fun onStop() {
         super.onStop()
+        state?.left()
         val app = applicationContext
         Thread {
             if (AutoBackup.runIfDue(app)) runOnUiThread { state?.let { it.backupTick++ } }
@@ -71,5 +82,10 @@ class MainActivity : ComponentActivity() {
             else @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM)
         Intent.ACTION_VIEW -> intent.data
         else -> null
+    }
+
+    private companion object {
+        /** The open tab, day and screens in the saved state. */
+        const val OPEN = "open"
     }
 }

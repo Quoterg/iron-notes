@@ -40,8 +40,8 @@ fun ProgramsScreen(state: AppState) {
         val name = state.t(NAME[tpl.id] ?: tpl.id)
         state.run({ it.startProgram(tpl.id, name, today()) }) { built ->
             RoutineStore.put(built.routine)
-            // The core stored the routine and set mode / program / cycle: re-read and re-apply the settings.
-            state.run({ it.settings() }) { s -> state.putSettings(s) }
+            // The core stored the routine and set mode / program / cycle: read the settings again.
+            state.reloadSettings()
             state.showToast(
                 if (built.missing.isEmpty()) state.t("programStarted", "name" to name)
                 else state.t("programStartedMissing", "name" to name, "n" to built.missing.size, "list" to built.missing.joinToString(", ")),
@@ -51,7 +51,7 @@ fun ProgramsScreen(state: AppState) {
 
     // Weekdays in the calendar's order (0 = Sunday).
     val order = remember(st.weekStart) { List(7) { (it + st.weekStart.toInt()) % 7 } }
-    val locale = if (state.i18n.lang == "sv") Locale("sv", "SE") else Locale.getDefault()
+    val locale = state.i18n.locale
     val dayName = { wd: Int ->
         // 2023-01-01 was a Sunday: that week's day `wd` named in the language's locale.
         java.text.SimpleDateFormat("EEE", locale).format(parseIso(io.github.quoterg.ironnotes.core.addDays("2023-01-01", wd)).time)

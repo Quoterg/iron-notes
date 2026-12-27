@@ -50,7 +50,7 @@ fun CategoryEditorScreen(state: AppState, id: String?) {
         val c = io.github.quoterg.ironnotes.core.Category(id = id ?: newId(), name = n, color = color, order = order, rest = if (r != null && r > 0) r.toDouble() else null)
         state.run({ it.putCategory(c) }) {
             state.reloadLibrary()
-            state.back()
+            state.close(Screen.Category(id))
         }
     }
 
@@ -59,7 +59,7 @@ fun CategoryEditorScreen(state: AppState, id: String?) {
         state.run({ it.deleteCategory(id) }) {
             state.reloadLibrary()
             // The picker under this screen may be showing the deleted category.
-            state.back()
+            state.close(Screen.Category(id))
         }
     }
 

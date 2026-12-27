@@ -101,3 +101,27 @@ export function workoutFromDay(name: string, daySets: readonly WorkoutSet[], exe
   }
   return { id: uid(), name, items };
 }
+
+/**
+ * The planned set to show after `done` (as it was planned) was logged. Only one that is planned differently (a
+ * lighter back-off set, the first set after warm-ups): otherwise what was just lifted is the better start,
+ * also when it wasn't what the plan said.
+ */
+export function nextPlanned(done: WorkoutSet, sets: readonly WorkoutSet[]): WorkoutSet | undefined {
+  const next = sets.find((s) => s.planned && s.id !== done.id);
+  if (!next) return undefined;
+  const same = (['weight', 'reps', 'distance', 'time'] as const).every((k) => next[k] === done[k]) && !!next.warmup === !!done.warmup;
+  return same ? undefined : next;
+}
+
+/**
+ * An exercise's plan with `n` sets and only the edited fields changed: changing the number of sets of
+ * "80 kg × 8, 85 kg × 6" keeps each set's own values; an added set copies the last one.
+ */
+export function editPlan(sets: readonly PlannedSet[], n: number, edited: PlannedSet): PlannedSet[] {
+  return Array.from({ length: n }, (_, i) => {
+    const s = { ...(sets[i] ?? sets[sets.length - 1]), ...edited };
+    for (const k of Object.keys(s) as (keyof PlannedSet)[]) if (s[k] === undefined) delete s[k]; // emptied: open again
+    return s;
+  });
+}
