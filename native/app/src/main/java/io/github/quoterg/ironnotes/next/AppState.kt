@@ -231,7 +231,7 @@ class AppState(context: Context, val scope: CoroutineScope) {
         }.also { startJob = it }
     }
 
-    private fun applySettings(s: Settings) {
+    internal fun applySettings(s: Settings) {
         settings = s
         i18n.lang = s.lang?.name?.lowercase() ?: I18n.detect()
         i18n.gymEnglish = s.gymEnglish == true

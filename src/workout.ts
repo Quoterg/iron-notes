@@ -112,10 +112,18 @@ export async function saveRoutine(r: Routine): Promise<void> {
   await db.putRoutine(r);
   routines.value = [...(routines.value ?? []).filter((x) => x.id !== r.id), r].sort(byRoutineOrder);
 }
-export async function removeRoutine(id: string): Promise<void> {
+/** Deletes a routine (and ends the program it was); returns the undo. */
+export async function removeRoutine(id: string): Promise<() => Promise<void>> {
+  const gone = routines.value?.find((x) => x.id === id);
+  const program = settings.value.program;
   await db.deleteRoutine(id);
   routines.value = (routines.value ?? []).filter((x) => x.id !== id);
-  if (settings.value.program?.routineId === id) await saveSettings({ program: undefined });
+  if (program?.routineId === id) await saveSettings({ program: undefined });
+  return async () => {
+    if (gone) await saveRoutine(gone);
+    // The program too, unless another one was started meanwhile.
+    if (program?.routineId === id && !settings.value.program) await saveSettings({ program });
+  };
 }
 
 /** Logs a routine day into `d` as planned (not yet done) sets, after anything already there. */

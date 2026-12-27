@@ -25,9 +25,11 @@ private sealed interface Pending {
     class IronLog(override val text: String, val report: IronLogReport) : Pending
 }
 
-/** The file's text (UTF-8; a BOM stays, the importer strips it). */
-private fun readText(ctx: Context, uri: Uri): String =
-    (ctx.contentResolver.openInputStream(uri) ?: error("no input")).use { it.readBytes().toString(Charsets.UTF_8) }
+/** The file's text (UTF-8; a BOM stays, the importer strips it). Far bigger than years of training: refused unread. */
+private fun AppState.readText(ctx: Context, uri: Uri): String =
+    (ctx.contentResolver.openInputStream(uri) ?: error("no input")).use { readTextCapped(it) } ?: error(fileTooBig())
+
+internal fun AppState.fileTooBig(): String = t("fileTooBig", "max" to MAX_BACKUP_BYTES / (1024 * 1024))
 
 /** `iron-notes-<date>.csv` (Settings.tsx `exportCsv`). */
 fun csvFileName(date: String = today()): String = "iron-notes-$date.csv"
@@ -73,7 +75,7 @@ fun ImportSection(state: AppState) {
         if (uri == null) return@rememberLauncherForActivityResult
         state.scope.launch {
             try {
-                val report = withContext(Dispatchers.IO) { Core.get(ctx).let { core -> readText(ctx, uri).let { it to core.previewFitnotesCsv(it) } } }
+                val report = withContext(Dispatchers.IO) { Core.get(ctx).let { core -> state.readText(ctx, uri).let { it to core.previewFitnotesCsv(it) } } }
                 if (report.second.sets == 0u) state.showToast(state.t("nothingToImport", "dup" to report.second.duplicates.toInt()))
                 else pending = Pending.FitNotes(report.first, report.second)
             } catch (e: CoreException.InvalidBackup) {
@@ -88,7 +90,7 @@ fun ImportSection(state: AppState) {
         if (uri == null) return@rememberLauncherForActivityResult
         state.scope.launch {
             try {
-                val got = withContext(Dispatchers.IO) { Core.get(ctx).let { core -> readText(ctx, uri).let { it to core.previewIronLog(it) } } }
+                val got = withContext(Dispatchers.IO) { Core.get(ctx).let { core -> state.readText(ctx, uri).let { it to core.previewIronLog(it) } } }
                 if (got.second.days == 0u) state.showToast(state.t("ironLogEmpty")) else pending = Pending.IronLog(got.first, got.second)
             } catch (e: CoreException.InvalidBackup) {
                 state.showToast(state.t("notIronLog"))

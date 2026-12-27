@@ -337,11 +337,19 @@ async function exportCsv() {
   download(`iron-notes-${isoDate(new Date())}.csv`, text, 'text/csv');
 }
 
+/** Years of training are a few MB: a far bigger file is the wrong one, and reading it could crash an old phone. */
+const MAX_IMPORT_MB = 64;
+function tooBig(file: File): boolean {
+  const big = file.size > MAX_IMPORT_MB * 1024 * 1024;
+  if (big) toast(t('fileTooBig', { max: MAX_IMPORT_MB }));
+  return big;
+}
+
 /** Iron Log backup → body measurements (and the diet phase its energy target suggests), after a confirm. */
 async function importIronLogFile(input: HTMLInputElement) {
   const file = input.files?.[0];
   input.value = '';
-  if (!file) return;
+  if (!file || tooBig(file)) return;
   const { parseIronLog, phaseOf } = await import('../lib/ironlog');
   let data: ReturnType<typeof parseIronLog>;
   try {
@@ -363,7 +371,7 @@ async function importIronLogFile(input: HTMLInputElement) {
 async function importCsv(input: HTMLInputElement) {
   const file = input.files?.[0];
   input.value = '';
-  if (!file) return;
+  if (!file || tooBig(file)) return;
   const { planImport } = await import('../lib/csv');
   const [text, sets] = await Promise.all([file.text(), allSets()]); // a storage error surfaces as such
   let plan;
@@ -429,7 +437,7 @@ async function moveToApp() {
 async function restore(input: HTMLInputElement) {
   const file = input.files?.[0];
   input.value = '';
-  if (!file || !confirm(t('importQ'))) return;
+  if (!file || tooBig(file) || !confirm(t('importQ'))) return;
   let data: unknown;
   try {
     data = validateBackup(JSON.parse(await file.text()));
