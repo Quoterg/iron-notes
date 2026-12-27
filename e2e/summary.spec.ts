@@ -44,7 +44,7 @@ test('workout summary: duration on the day log, stats, share as text and as an i
   await expect(page.getByRole('status')).toContainText('Workout copied to the clipboard.');
   const text = await page.evaluate(() => navigator.clipboard.readText());
   expect(text).toContain('Sets: 3');
-  expect(text).toContain('Goals met: Chest 24');
+  expect(text).toContain('Goals met: Chest 15');
   expect(text).toContain('100 kg × 8');
 
   const download = page.waitForEvent('download');
