@@ -69,7 +69,7 @@ describe('too soon (Dorian)', () => {
   it('extra work (dips on pull day) and older sessions don\'t count', () => {
     const earlier = [
       set({ date: '2026-10-26', exerciseId: 'dips', reps: 8 }), // chest only indirectly
-      set({ date: '2026-10-27', reps: 8 }), // 8 direct: extra work (< 10)
+      set({ date: '2026-10-27', reps: 7 }), // 7 direct: extra work (< 7.5)
       set({ date: '2026-10-22', reps: 12 }), // 6 days ago
       set({ date: '2026-10-28', reps: 12 }), // today itself
     ];

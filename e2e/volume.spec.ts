@@ -12,7 +12,7 @@ test('effective reps per muscle: day chips vs goal, extra work, Muscles screen',
   await page.getByRole('button', { name: 'HIT', exact: true }).click();
   await page.getByRole('button', { name: 'Log', exact: true }).click();
 
-  // Bench to failure: 8 + 8 + 6 heavy reps = 22 for chest.
+  // Bench to failure: three hard sets count 5 each = 15 for chest.
   await page.getByRole('button', { name: 'Start a workout' }).click();
   await page.getByRole('searchbox').fill('flat barbell');
   await page.getByRole('button', { name: 'Flat Barbell Bench Press', exact: true }).click();
@@ -24,7 +24,7 @@ test('effective reps per muscle: day chips vs goal, extra work, Muscles screen',
   await expect(sheet.locator('.sets li')).toHaveCount(3);
   await page.getByRole('button', { name: /Back/ }).click();
 
-  // One set of dips: 8 direct for triceps (extra work), 4 more for chest.
+  // One set of dips: 5 direct for triceps (extra work), 2.5 more for chest.
   await page.getByRole('button', { name: '+ Add exercise' }).click();
   await page.getByRole('searchbox').fill('dips');
   await page.getByRole('button', { name: 'Dips', exact: true }).click();
@@ -34,14 +34,14 @@ test('effective reps per muscle: day chips vs goal, extra work, Muscles screen',
   await page.getByRole('button', { name: /Back/ }).click();
 
   const chips = page.locator('.day-muscles .chip');
-  await expect(chips).toHaveText(['Chest 26/20', 'Triceps +8 extra']);
+  await expect(chips).toHaveText(['Chest 18/15', 'Triceps +5 extra']);
   await expect(chips.first()).toHaveClass(/\bin\b/);
 
   await page.getByRole('button', { name: 'Muscles' }).click();
-  await expect(sheet.getByText('Goal per main session: 20')).toBeVisible();
+  await expect(sheet.getByText('Goal per main session: 15')).toBeVisible();
   const chest = sheet.locator('.mu-bars li').filter({ hasText: 'Chest' });
-  await expect(chest.locator('.mu-num')).toHaveText('26');
-  await expect(chest.locator('.mu-sessions')).toContainText('26');
-  await expect(sheet.locator('.mu-bars li').filter({ hasText: 'Front delts' }).locator('.mu-num')).toHaveText('15');
+  await expect(chest.locator('.mu-num')).toHaveText('18');
+  await expect(chest.locator('.mu-sessions')).toContainText('18');
+  await expect(sheet.locator('.mu-bars li').filter({ hasText: 'Front delts' }).locator('.mu-num')).toHaveText('10');
   await expect(sheet.locator('.mu-hist li')).not.toHaveCount(0);
 });

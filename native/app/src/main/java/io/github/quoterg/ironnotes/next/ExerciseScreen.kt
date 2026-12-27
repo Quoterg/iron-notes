@@ -594,7 +594,7 @@ fun ExerciseScreen(state: AppState, id: String, date: String) {
                         }
                         val total = guide?.effectiveToday ?: 0.0
                         if (hasReps && total > 0) {
-                            Txt(state.t("effToday", "n" to state.i18n.dnum(total)), Modifier.padding(start = 4.dp, bottom = 4.dp), muted = true, small = true)
+                            Txt(state.t("effToday", "n" to state.i18n.dnum(total, 1)), Modifier.padding(start = 4.dp, bottom = 4.dp), muted = true, small = true)
                         }
                         todays.forEachIndexed { i, s ->
                             Box(if (s.id == justSaved) Modifier.bringIntoViewRequester(savedRow) else Modifier) {

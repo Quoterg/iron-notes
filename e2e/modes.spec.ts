@@ -39,18 +39,18 @@ test('training modes: warm-up and reps after failure, RIR, estimated effective r
   await sheet.getByLabel('Reps after failure', { exact: true }).fill('2');
   await sheet.getByRole('button', { name: 'Save' }).click();
   await expect(rows.nth(1)).toContainText('+2');
-  await expect(rows.nth(1)).toContainText('10 eff.');
-  await expect(sheet.locator('.eff-total')).toHaveText('Effective reps: 10');
+  await expect(rows.nth(1)).toContainText('6 eff.');
+  await expect(sheet.locator('.eff-total')).toHaveText('Effective reps: 6');
   await page.getByRole('button', { name: /Back/ }).click();
 
-  // Lyle: 8 reps with 2 in reserve ≈ 3 effective reps.
+  // Lyle: 8 reps with 2 in reserve = 4.4 effective reps.
   await mode(page, 'Volume');
   await page.getByRole('button', { name: 'Flat Barbell Bench Press' }).first().click();
   await sheet.getByRole('button', { name: '2', exact: true }).click();
   await sheet.getByRole('button', { name: 'Save' }).click();
   await expect(rows.nth(2)).toContainText('RIR 2');
-  await expect(rows.nth(2)).toContainText('3 eff.');
-  await expect(sheet.locator('.eff-total')).toHaveText('Effective reps: 13');
+  await expect(rows.nth(2)).toContainText('4.4 eff.');
+  await expect(sheet.locator('.eff-total')).toHaveText('Effective reps: 10.4');
   await page.getByRole('button', { name: /Back/ }).click();
 
   // Standard: no effort input; estimated from the best e1RM (100 kg is an 8RM here, 6 reps ≈ 2 RIR).
@@ -59,7 +59,7 @@ test('training modes: warm-up and reps after failure, RIR, estimated effective r
   await expect(sheet.getByRole('group', { name: 'Reps in reserve' })).toHaveCount(0);
   await sheet.getByLabel('Reps', { exact: true }).fill('6');
   await sheet.getByRole('button', { name: 'Save' }).click();
-  await expect(rows.nth(3)).toContainText('≈6 eff.');
+  await expect(rows.nth(3)).toContainText('≈4.4 eff.');
   // Sets logged in other modes keep their own effort.
-  await expect(rows.nth(1)).toContainText('10 eff.');
+  await expect(rows.nth(1)).toContainText('6 eff.');
 });

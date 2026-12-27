@@ -3,7 +3,7 @@
 // Regenerate with UPDATE_GOLDEN=1 pnpm exec vitest run src/lib/golden-training.test.ts
 import { describe, it } from 'vitest';
 import { golden, j, plain } from './golden-fixtures';
-import { effectiveReps, estimateRir, isMainSession, muscleTotals, setEffective, window as windowOf } from './effective';
+import { bestAround, effectiveReps, estimateRir, isMainSession, muscleTotals, setEffective } from './effective';
 import { dorianTarget, dorianTargets, progressedSets, tooSoon, warmups } from './targets';
 import { bestForRange, cycleWeek, lastFirstSet, lyleTarget, repRange } from './lyle';
 import { inLight, lightEnd, lightSet, lightTargets, nextProgramDay, phaseOn, progressing, redated } from './cycle';
@@ -75,7 +75,8 @@ function history(seed: number, start: string, weeksN: number): WorkoutSet[] {
 describe('golden: effective', () => {
   it('matches the fixtures', () => {
     const cases: unknown[] = [];
-    for (const rm of [-1, 0, 1, 3, 5, 7, 8, 8.5, 9, 10, 12, 20, 30, 40, 100, NaN, Infinity]) cases.push({ fn: 'window', rm: j(rm), out: plain(windowOf(rm)) });
+    const history = [['2024-01-10', 100], ['2024-02-20', 110], ['2024-02-20', 108], ['2024-04-01', 95], ['2026-01-10', 180]].map(([date, e1rm]) => ({ date: date as string, e1rm: e1rm as number }));
+    for (const date of ['2023-12-31', '2024-01-10', '2024-02-19', '2024-02-20', '2024-02-21', '2024-04-02', '2024-04-03', '2025-01-01', '2026-02-20', '2026-02-21']) cases.push({ fn: 'bestAround', history, date, out: bestAround(history, date) });
     const repsL = [0, 1, 2, 3, 5, 6, 8, 9, 10, 12, 15, 20, 30, 8.4, -1, NaN];
     const rirL = [0, 1, 2, 3, 4, 5, 6, 2.5, 0.4, -1, NaN];
     const afterL: (number | undefined)[] = [undefined, 0, 1, 3, 2.6, NaN, -2];

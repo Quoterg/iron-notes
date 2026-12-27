@@ -1,56 +1,66 @@
-// Effective reps: reps done with all of a muscle's high-threshold fibres recruited (docs/TRAINING-MODES.md).
-// Load decides when that starts: with a heavy weight (≈ 5–8RM or heavier) from the first rep, with a
-// lighter one only over the last few reps before failure. The constants are tuning knobs, kept here.
+// Effective reps: how much of a growth stimulus a set is, on a scale where a hard set is 5
+// (docs/TRAINING-MODES.md, "Effective reps per set", has the studies behind each number). A set to failure
+// is worth the same with a heavy or a light weight; stopping short takes off a little per rep in reserve.
+// The constants are tuning knobs, kept here.
+import { addDays } from './calc';
 import type { MuscleId, Muscles, WorkoutSet } from './model';
 
-/** Reps-to-failure at or below which every rep counts (≈ 80 % of 1RM). */
-export const HEAVY_RM = 8;
-/** Reps before failure that count with a lighter load. */
-export const LIGHT_WINDOW = 5;
-/** RIR this high or more counts as no effort (the 5+ chip). */
+/** What a set to failure is worth, whatever its weight; sets of fewer reps count the reps they have. */
+export const HARD_SET = 5;
+/** Share of a set lost per rep left in reserve. */
+export const PER_RIR = 0.06;
+/** What each rep after failure (forced, rest-pause, drop) counts. */
+export const AFTER_FAILURE = 0.5;
+/** The highest RIR that can be logged: the "5+" chip. */
 export const MAX_RIR = 5;
+/** What "5+" is taken as: somewhere from 5 to about 10 (≈ half a hard set). */
+export const EASY_RIR = 8;
 /** How much a secondary muscle gets of an exercise's effective reps. */
 export const SECONDARY = 0.5;
-
-/** Reps before failure that count for a set whose load allows `rm` reps to failure. */
-export function window(rm: number): number {
-  if (rm <= HEAVY_RM) return rm;
-  if (rm === HEAVY_RM + 1) return LIGHT_WINDOW + 1; // taper, so 9 to failure isn't worth less than 8
-  return LIGHT_WINDOW;
-}
+/** Effort is estimated against the best lift of this many days up to the set's own. */
+export const BEST_DAYS = 42;
 
 /**
- * Effective reps of one set: `reps` done with `rir` reps left in reserve (0 = failure), plus reps
- * after failure (forced, rest-pause, drop) which all count.
+ * Effective reps of one set, to one decimal: `reps` done with `rir` reps left in reserve (0 = failure),
+ * plus the reps after failure.
  */
 export function effectiveReps(reps: number, rir: number, afterFailure = 0): number {
   if (!(reps > 0)) return 0;
-  const r = Math.max(0, Math.round(rir));
-  const extra = Math.max(0, Math.round(afterFailure || 0));
-  if (r >= MAX_RIR) return 0;
-  const rm = reps + r;
-  return Math.max(0, reps - Math.max(0, rm - window(rm))) + extra;
+  const hard = Math.min(reps, HARD_SET) * Math.max(0, 1 - PER_RIR * Math.max(0, rir));
+  const extra = AFTER_FAILURE * Math.max(0, Math.round(afterFailure || 0));
+  return Math.round((hard + extra) * 10) / 10;
 }
 
 /**
- * Reps in reserve estimated from the exercise's best e1RM (Standard mode, no effort logged): the reps
- * this weight would allow to failure by the inverse of the 1RM formula, minus the reps done.
+ * Reps in reserve estimated from the exercise's best e1RM at the time (no effort logged): the reps this
+ * weight would allow to failure by the inverse of the 1RM formula, minus the reps done. Not rounded.
  */
 export function estimateRir(weight: number, reps: number, e1rm: number, formula: 'epley' | 'brzycki' = 'epley'): number {
   if (!(weight > 0) || !(reps > 0) || !(e1rm > 0)) return 2;
   if (weight >= e1rm) return 0;
   const rm = formula === 'brzycki' ? 37 - (36 * weight) / e1rm : 30 * (e1rm / weight - 1);
-  return Math.max(0, Math.round(rm) - reps);
+  return Math.max(0, rm - reps);
+}
+
+/**
+ * The best e1RM of the BEST_DAYS up to and including `date`: how strong the lifter was then. The best of
+ * all time would make every set from before they got stronger (or after a layoff) look easy.
+ */
+export function bestAround(history: readonly { date: string; e1rm: number }[], date: string): number {
+  const from = addDays(date, -BEST_DAYS);
+  let best = 0;
+  for (const h of history) if (h.date > from && h.date <= date) best = Math.max(best, h.e1rm);
+  return best;
 }
 
 /**
  * Effective reps of a logged set, whatever mode is on now: the effort stored with the set (RIR, reps
- * after failure, warm-up) when there is one, else estimated from the exercise's best e1RM (`est`).
+ * after failure, warm-up) when there is one, else estimated from `e1rm` (`bestAround` its date; `est`).
  * Sets without reps, and body-weight sets without an RIR, count 0.
  */
 export function setEffective(s: WorkoutSet, e1rm: number, formula: 'epley' | 'brzycki' = 'epley'): { n: number; est: boolean } {
   if (s.warmup || !(s.reps! > 0)) return { n: 0, est: false };
-  if (s.rir != null) return { n: effectiveReps(s.reps!, s.rir, s.after), est: false };
+  if (s.rir != null) return { n: effectiveReps(s.reps!, s.rir >= MAX_RIR ? EASY_RIR : s.rir, s.after), est: false };
   if (!(s.weight! > 0)) return { n: 0, est: false };
   return { n: effectiveReps(s.reps!, estimateRir(s.weight!, s.reps!, e1rm, formula), s.after), est: true };
 }

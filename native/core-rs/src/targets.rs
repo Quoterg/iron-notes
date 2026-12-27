@@ -13,7 +13,7 @@ pub const DORIAN_TOP: f64 = 12.0;
 /// Days a muscle should rest between main sessions in Dorian HIT before a "too soon" hint.
 pub const DORIAN_REST_DAYS: f64 = 5.0;
 /// Dorian's working-set goal per muscle (a main session reaches half).
-pub const DORIAN_GOAL: f64 = 20.0;
+pub const DORIAN_GOAL: f64 = 15.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

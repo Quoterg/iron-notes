@@ -1,5 +1,5 @@
 // Effective reps per muscle on the day log (a quiet lazy chunk under the day summary): main sessions
-// against the mode's goal ("Chest 22/20"), smaller direct work as extra ("Triceps +8 extra"). Indirect
+// against the mode's goal ("Chest 17/15"), smaller direct work as extra ("Triceps +5 extra"). Indirect
 // work is on the Muscles screen. Tapping opens it.
 import { useEffect, useState } from 'preact/hooks';
 import { effectiveOf } from '../effort';

@@ -34,17 +34,17 @@ test('workout summary: duration on the day log, stats, share as text and as an i
   const stat = (label: string) => sheet.locator('.stat').filter({ hasText: label }).locator('.stat-value');
   await expect(stat('Sets')).toHaveText('3');
   await expect(stat('Volume')).toHaveText('2400 kg');
-  await expect(stat('Effective reps')).toHaveText('24');
+  await expect(stat('Effective reps')).toHaveText('15');
   // Three equal sets of a first-ever bench: the first beat nothing, the others don't beat it.
   await expect(stat('Records')).toHaveCount(0);
   await expect(stat('Duration')).toHaveText('1 min');
-  await expect(sheet.locator('.chip.mu')).toHaveText(['Chest 24']);
+  await expect(sheet.locator('.chip.mu')).toHaveText(['Chest 15']);
 
   await sheet.getByRole('button', { name: 'Share as text' }).click();
   await expect(page.getByRole('status')).toContainText('Workout copied to the clipboard.');
   const text = await page.evaluate(() => navigator.clipboard.readText());
   expect(text).toContain('Sets: 3');
-  expect(text).toContain('Goals met: Chest 24');
+  expect(text).toContain('Goals met: Chest 15');
   expect(text).toContain('100 kg × 8');
 
   const download = page.waitForEvent('download');

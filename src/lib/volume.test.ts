@@ -14,12 +14,12 @@ const of = (id: string) => M[id];
 
 describe('per muscle, per session', () => {
   it('direct and indirect per muscle; main session from half the goal', () => {
-    const day = [set('bench', '2026-10-26', 8), set('bench', '2026-10-26', 8), set('bench', '2026-10-26', 6), set('dips', '2026-10-26', 8)];
+    const day = [set('bench', '2026-10-26', 8), set('bench', '2026-10-26', 8), set('bench', '2026-10-26', 6), set('dips', '2026-10-26', 7)];
     const out = dayMuscles(day, of, eff, GOALS.dorian);
     expect(out.map((d) => [d.muscle, d.direct, d.indirect, d.main])).toEqual([
-      ['chest', 22, 4, true],
-      ['frontDelts', 0, 15, false],
-      ['triceps', 8, 11, false], // dips: 8 direct = extra work
+      ['chest', 22, 3.5, true],
+      ['frontDelts', 0, 14.5, false],
+      ['triceps', 7, 11, false], // dips: 7 direct = extra work
     ]);
   });
   it('without a goal any direct work is a main session; planned sets are left out', () => {
@@ -31,7 +31,8 @@ describe('per muscle, per session', () => {
     ]);
   });
   it('status against the goal', () => {
-    expect(statusOf(18, GOALS.dorian!)).toBe('under');
+    expect(statusOf(14.4, GOALS.dorian!)).toBe('under');
+    expect(statusOf(14.6, GOALS.dorian!)).toBe('in'); // shown as 15/15
     expect(statusOf(21, GOALS.dorian!)).toBe('in');
     expect(statusOf(41, GOALS.lyle!)).toBe('over');
   });
@@ -68,13 +69,13 @@ describe('a period (Statistics)', () => {
     const sets = [
       ...[1, 2, 3].map(() => set('bench', '2026-10-05', 8)),
       ...[1, 2, 3].map(() => set('bench', '2026-10-12', 8)),
-      set('dips', '2026-10-13', 8),
+      set('dips', '2026-10-13', 7),
       set('bench', '2026-09-30', 8), // before the period
     ];
     const p = periodMuscles(sets, of, eff, GOALS.dorian, '2026-10-05', '2026-10-18');
-    expect(p.list[0]).toEqual({ muscle: 'chest', total: 24 + 24 + 4, sessions: 2 });
-    expect(p.list.find((m) => m.muscle === 'triceps')).toEqual({ muscle: 'triceps', total: 12 + 12 + 8, sessions: 0 });
-    expect(p.total).toBe(56);
+    expect(p.list[0]).toEqual({ muscle: 'chest', total: 24 + 24 + 3.5, sessions: 2 });
+    expect(p.list.find((m) => m.muscle === 'triceps')).toEqual({ muscle: 'triceps', total: 12 + 12 + 7, sessions: 0 });
+    expect(p.total).toBe(55);
     expect(p.weeks).toBe(2);
   });
   it('"All": the period starts with the first workout', () => {
@@ -92,7 +93,7 @@ describe('the body map', () => {
     expect(weekStatus(w(45), GOALS.dorian, 'dorian')).toBe('over');
     expect(weekStatus(w(10), null, 'standard')).toBe('trained');
     expect(weekStatus(w(40), GOALS.lyle, 'lyle')).toBe('in'); // exactly 20 × 2
-    expect(weekStatus(w(39.5), GOALS.lyle, 'lyle')).toBe('under');
+    expect(weekStatus(w(39.4), GOALS.lyle, 'lyle')).toBe('under');
     expect(weekStatus(w(80), GOALS.lyle, 'lyle')).toBe('in'); // exactly 40 × 2
     expect(weekStatus(w(81), GOALS.lyle, 'lyle')).toBe('over');
   });

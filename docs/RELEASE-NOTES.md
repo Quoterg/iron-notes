@@ -2,6 +2,18 @@
 
 Paste the newest section into the GitHub release.
 
+## 2.3.0 (versionCode 103)
+
+**New**
+- Effective reps follow newer research. A hard set counts 5 whether it is heavy or light, each rep in reserve takes off
+  about 6 %, and reps after failure count half. Old workouts are recounted, and the HIT goal is 15 instead of 20:
+  still three hard sets.
+
+**Fixed**
+- Old sets without RIR no longer lose their effective reps as you get stronger.
+
+Includes everything in 2.2.0 below.
+
 ## 2.2.0 (versionCode 102)
 
 **Fixed**

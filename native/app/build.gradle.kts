@@ -42,8 +42,8 @@ android {
             dimension = "release"
             applicationId = "io.github.quoterg.ironnotes"
             // Above the TWA's last version code (android/twa-manifest.json appVersionCode 2).
-            versionCode = 102
-            versionName = "2.2.0"
+            versionCode = 103
+            versionName = "2.3.0"
             resValue("string", "app_name", "Iron Notes")
         }
     }

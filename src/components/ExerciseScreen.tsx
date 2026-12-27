@@ -4,7 +4,8 @@ import { plateConfig, platesPerSide, roundsToPlates, snapperFor } from '../lib/t
 import { loadOf, needsBodyWeight, usesBodyWeight, withRealLoad } from '../lib/load';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fillEmpty, fmtTime, isoDate, oneRM, parseIso, previousWorkout, recordIds, round, uid } from '../lib/calc';
-import { MAX_RIR, setEffective } from '../lib/effective';
+import { effectiveOf } from '../effort';
+import { bestAround, MAX_RIR, setEffective } from '../lib/effective';
 import { DORIAN_TOP, dorianTargets, tooSoon, warmups, type Target } from '../lib/targets';
 import { inLight, lightTargets, nextProgramDay, progressing } from '../lib/cycle';
 import { daysBetween, GAP_DAYS } from '../lib/feedback';
@@ -15,7 +16,7 @@ import { setsBetween } from '../lib/db';
 import { catName, exName, type Key, locale, t } from '../lib/i18n';
 import { fieldsOf, type Exercise, type RoutineDay, type Settings, type WorkoutSet } from '../lib/model';
 import { restFor, restsAfter, startTimer } from '../lib/timer';
-import { dFromUser, defaultIncrement, dToUser, num, setText, weight as fmtWeight, wFromUser, wToUser } from '../lib/units';
+import { dFromUser, defaultIncrement, dnum, dToUser, num, setText, weight as fmtWeight, wFromUser, wToUser } from '../lib/units';
 import { groupColors, groupMembers, groupOf, nextInGroup } from '../lib/groups';
 import { open, replaceTop } from '../nav';
 import { allSetsOf, bodyWeights, catById, date as shownDate, daySets, exById, exercises, loadRecords, nextOrder, records, removeSet, saveExercise, saveSet, setsVersion, settings, toast } from '../state';
@@ -253,9 +254,10 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
     from.setDate(from.getDate() - 4);
     const to = parseIso(date);
     to.setDate(to.getDate() - 1);
-    void setsBetween(isoDate(from), isoDate(to)).then(
-      (sets) => live && setSoon(tooSoon(date, ex.muscles, sets, (x) => exById.value.get(x)?.muscles, (s) => setEffective(s, 0, st.formula).n)),
-    );
+    void setsBetween(isoDate(from), isoDate(to)).then(async (sets) => {
+      const eff = await effectiveOf(sets);
+      if (live) setSoon(tooSoon(date, ex.muscles, sets, (x) => exById.value.get(x)?.muscles, (s) => eff(s).n));
+    });
     return () => {
       live = false;
     };
@@ -287,12 +289,11 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
   const distStep = st.dist === 'm' ? 100 : 0.1;
   const hasReps = fields.includes('reps');
   // Effective reps of today's sets (computed once per change, not per keystroke): the best e1RM of the
-  // working sets estimates the effort of sets logged without one.
+  // last weeks' working sets estimates the effort of sets logged without one.
   const effOf = useMemo(() => {
     const out = new Map<string, ReturnType<typeof setEffective>>();
     if (!real) return out;
-    let best = 0;
-    for (const s of real) if (!s.warmup) best = Math.max(best, oneRM(s.weight ?? 0, s.reps ?? 0, st.formula));
+    const best = bestAround(real.filter((s) => !s.warmup).map((s) => ({ date: s.date, e1rm: oneRM(s.weight ?? 0, s.reps ?? 0, st.formula) })), date);
     for (const s of real) if (s.date === date) out.set(s.id, setEffective(s, best, st.formula));
     return out;
   }, [real, date, st.formula]);
@@ -655,7 +656,7 @@ export default function ExerciseScreen({ id, date }: { id: string; date: string 
 
             {today.length > 0 ? (
               <div class="card">
-                {effToday > 0 && <p class="muted small eff-total">{t('effToday', { n: effToday })}</p>}
+                {effToday > 0 && <p class="muted small eff-total">{t('effToday', { n: dnum(effToday, 1) })}</p>}
                 <ol class="sets">
                   {today.map((s, i) => (
                     <li key={s.id} class={sel === s.id ? 'sel' : undefined}>
@@ -759,7 +760,7 @@ function Effort({ s }: { s: WorkoutSet }) {
 }
 
 function EffBadge({ n, est }: { n: number; est: boolean }) {
-  return <span class={n > 0 ? 'eff' : 'eff zero'}>{t('effShort', { n: (est ? '≈' : '') + n })}</span>;
+  return <span class={n > 0 ? 'eff' : 'eff zero'}>{t('effShort', { n: (est ? '≈' : '') + dnum(n, 1) })}</span>;
 }
 
 /** The plates per side for a target (rounding is on for this exercise). */

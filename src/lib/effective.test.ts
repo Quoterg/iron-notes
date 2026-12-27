@@ -1,24 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { effectiveReps, estimateRir, isMainSession, muscleTotals, setEffective } from './effective';
+import { bestAround, effectiveReps, estimateRir, isMainSession, muscleTotals, setEffective } from './effective';
 import type { WorkoutSet } from './model';
 import { oneRM } from './calc';
 
 describe('effective reps per set (the table in docs/TRAINING-MODES.md)', () => {
   it.each([
-    [8, 0, 0, 8], // heavy set to failure: every rep
-    [5, 0, 0, 5],
-    [3, 2, 0, 3], // 3 with a 5RM: ×5 sets = 15 (Lyle)
-    [6, 2, 0, 6],
-    [9, 0, 0, 6], // taper
+    [5, 0, 0, 5], // to failure: 5, heavy…
+    [8, 0, 0, 5],
     [12, 0, 0, 5],
-    [15, 0, 0, 5],
-    [30, 0, 0, 5],
-    [8, 2, 0, 3], // Lyle: "about 3"
-    [10, 4, 0, 1], // Lyle: "maybe 1"
-    [6, 6, 0, 0], // light and far from failure
-    [8, 0, 5, 13], // + 3 rest-pause + 2 forced
-    [5, 5, 0, 0], // 5+ RIR: warm-up effort
-  ])('%i reps, %i RIR, +%i after failure → %i', (reps, rir, extra, want) => {
+    [30, 0, 0, 5], // …or light
+    [3, 0, 0, 3], // very heavy: only the reps there are
+    [1, 0, 0, 1],
+    [8, 1, 0, 4.7],
+    [8, 2, 0, 4.4],
+    [10, 4, 0, 3.8],
+    [3, 2, 0, 2.6],
+    [10, 10, 0, 2],
+    [10, 20, 0, 0], // warm-up effort
+    [8, 0, 5, 7.5], // + 3 rest-pause + 2 forced
+  ])('%i reps, %i RIR, +%i after failure → %d', (reps, rir, extra, want) => {
     expect(effectiveReps(reps, rir, extra)).toBe(want);
   });
 
@@ -27,23 +27,37 @@ describe('effective reps per set (the table in docs/TRAINING-MODES.md)', () => {
     expect(effectiveReps(NaN, 0, 3)).toBe(0);
   });
 
-  it('never gives more for a lighter load at the same reps to failure', () => {
-    for (let rm = 1; rm <= 30; rm++) expect(effectiveReps(rm + 1, 0)).toBeGreaterThanOrEqual(Math.min(effectiveReps(rm, 0), 5));
+  it('has no cliffs: one rep more in reserve never costs more than a third of a rep', () => {
+    for (let reps = 1; reps <= 30; reps++)
+      for (let rir = 0; rir < 25; rir++) {
+        const drop = effectiveReps(reps, rir) - effectiveReps(reps, rir + 1);
+        expect(drop).toBeGreaterThanOrEqual(0);
+        expect(drop).toBeLessThan(0.41); // 0.3 and the rounding
+      }
   });
 });
 
 describe('estimated RIR (Standard mode)', () => {
   it('inverts the 1RM formula', () => {
     const e = oneRM(100, 10); // 10RM at 100
-    expect(estimateRir(100, 10, e)).toBe(0);
-    expect(estimateRir(100, 7, e)).toBe(3);
+    expect(estimateRir(100, 10, e)).toBeCloseTo(0);
+    expect(estimateRir(100, 7, e)).toBeCloseTo(3);
     const b = oneRM(100, 10, 'brzycki');
-    expect(estimateRir(100, 8, b, 'brzycki')).toBe(2);
+    expect(estimateRir(100, 8, b, 'brzycki')).toBeCloseTo(2);
   });
   it('a new best counts as failure; no history assumes 2', () => {
     expect(estimateRir(120, 5, 110)).toBe(0);
     expect(estimateRir(100, 5, 0)).toBe(2);
     expect(estimateRir(0, 5, 100)).toBe(2);
+  });
+});
+
+describe('the best lift a set is estimated from', () => {
+  it('is that of the six weeks before it, so getting stronger leaves old sets alone', () => {
+    const h = [{ date: '2024-01-10', e1rm: 100 }, { date: '2024-02-20', e1rm: 110 }, { date: '2026-01-10', e1rm: 180 }];
+    expect(bestAround(h, '2024-01-10')).toBe(100);
+    expect(bestAround(h, '2024-02-20')).toBe(110);
+    expect(bestAround(h, '2025-01-01')).toBe(0);
   });
 });
 
@@ -73,17 +87,18 @@ describe('effective reps of a logged set', () => {
   const s = (x: Partial<WorkoutSet>): WorkoutSet => ({ id: 'a', date: '2026-10-28', exerciseId: 'e', order: 1, weight: 100, reps: 8, ...x });
   const best = oneRM(100, 10); // this weight is a 10RM
   it('uses the stored effort when there is one', () => {
-    expect(setEffective(s({ rir: 0 }), best)).toEqual({ n: 8, est: false });
-    expect(setEffective(s({ rir: 0, after: 3 }), best)).toEqual({ n: 11, est: false });
-    expect(setEffective(s({ rir: 2 }), best)).toEqual({ n: 3, est: false });
+    expect(setEffective(s({ rir: 0 }), best)).toEqual({ n: 5, est: false });
+    expect(setEffective(s({ rir: 0, after: 3 }), best)).toEqual({ n: 6.5, est: false });
+    expect(setEffective(s({ rir: 2 }), best)).toEqual({ n: 4.4, est: false });
+    expect(setEffective(s({ rir: 5 }), best)).toEqual({ n: 2.6, est: false }); // "5+": about half
   });
   it('warm-ups and sets without reps count 0', () => {
     expect(setEffective(s({ warmup: true, rir: 0 }), best).n).toBe(0);
     expect(setEffective(s({ reps: undefined, time: 60 }), best).n).toBe(0);
   });
   it('estimates from e1RM without logged effort; body weight needs an RIR', () => {
-    expect(setEffective(s({}), best)).toEqual({ n: 3, est: true }); // 8 with a 10RM ≈ 2 RIR
+    expect(setEffective(s({}), best)).toEqual({ n: 4.4, est: true }); // 8 with a 10RM ≈ 2 RIR
     expect(setEffective(s({ weight: 0 }), best).n).toBe(0);
-    expect(setEffective(s({ weight: 0, rir: 1 }), best).n).toBe(5); // 9RM: the last 6 before failure
+    expect(setEffective(s({ weight: 0, rir: 1 }), best).n).toBe(4.7);
   });
 });
