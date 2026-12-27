@@ -28,7 +28,7 @@ import io.github.quoterg.ironnotes.core.MuscleStatus
 
 /**
  * Effective reps per muscle on the day log (DayMuscles.tsx): main sessions against the mode's goal
- * ("Chest 17/15"), smaller direct work as extra ("Triceps +8 extra"). Tapping opens the Muscles screen.
+ * ("Chest 17/15"), smaller direct work as extra ("Triceps +5 extra"). Tapping opens the Muscles screen.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
